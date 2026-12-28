@@ -1,11 +1,9 @@
 export interface Product {
   id: string;
   name: string;
-  nameUrdu?: string;
   price: number;
   salePrice?: number;
   description: string;
-  descriptionUrdu?: string;
   category: string;
   subcategory?: string;
   occasion?: string;
@@ -18,15 +16,25 @@ export interface Product {
   isActive: boolean;
   isFeatured?: boolean;
   isBestSeller?: boolean;
+  isTrending?: boolean;
+  isNewArrival?: boolean;
+  isRecommended?: boolean;
   isPersonalized?: boolean;
   isGiftBoxEligible?: boolean;
   isOnSale?: boolean;
+  seasonalCollection?: string;
+  sizes?: string[];
+  colors?: string[];
+  specifications?: { label: string; value: string }[];
   badge?: string;
   tags?: string[];
   keywords?: string[];
   rating?: number;
   reviewCount?: number;
   includedItems?: string[];
+  seoTitle?: string;
+  seoDescription?: string;
+  imageAlt?: string;
   createdAt?: string;
   updatedAt?: string;
 }
@@ -37,8 +45,13 @@ export interface Category {
   slug: string;
   description?: string;
   imageUrl?: string;
+  subcategories?: string[];
   order?: number;
   isActive?: boolean;
+  isFeatured?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  imageAlt?: string;
 }
 
 export interface Occasion {
@@ -55,7 +68,6 @@ export interface Occasion {
 export interface GiftBox {
   id: string;
   name: string;
-  nameUrdu?: string;
   price: number;
   description?: string;
   color?: string;
@@ -88,6 +100,8 @@ export interface CartStandardItem {
   id: string;
   product: Product;
   quantity: number;
+  selectedSize?: string;
+  selectedColor?: string;
 }
 
 export interface CartCustomBoxItem {
@@ -110,7 +124,22 @@ export type OrderStatus =
   | 'Cancelled'
   | 'New';
 
-export type PaymentStatus = 'Payment Pending' | 'Payment Verified' | 'Payment Rejected';
+export type PaymentStatus =
+  | 'Pending Verification'
+  | 'Paid'
+  | 'Rejected'
+  | 'Payment Pending'
+  | 'Payment Verified'
+  | 'Payment Rejected'
+  | 'Gateway Pending'
+  | 'Paid Online';
+
+export interface PaymentHistoryEntry {
+  status: PaymentStatus;
+  note: string;
+  at: string;
+  by?: string;
+}
 
 export interface OrderItemSummary {
   productId?: string;
@@ -141,12 +170,18 @@ export interface Order {
   deliveryInstructions?: string;
   items: OrderItemSummary[];
   subtotal: number;
+  discountAmount?: number;
+  couponCode?: string;
   deliveryCharges: number;
   totalAmount: number;
   orderStatus: OrderStatus;
   paymentMethod: string;
+  gatewayProvider?: 'bank_transfer' | 'jazzcash' | 'easypaisa' | 'card';
+  paymentReference?: string;
   paymentStatus: PaymentStatus;
   paymentReceiptUrl?: string;
+  paymentNote?: string;
+  paymentHistory?: PaymentHistoryEntry[];
   adminNotes?: string;
   trackingNumber?: string;
   courierPartner?: string;
@@ -165,6 +200,126 @@ export interface BankPaymentDetails {
   qrImageUrl?: string;
   receiptRequired: boolean;
   isActive: boolean;
+}
+
+export interface PaymentGatewaySettings {
+  bankTransferEnabled: boolean;
+  jazzCashEnabled: boolean;
+  jazzCashLabel?: string;
+  easypaisaEnabled: boolean;
+  easypaisaLabel?: string;
+  cardEnabled: boolean;
+  cardLabel?: string;
+}
+
+export interface MobileWalletAccount {
+  enabled: boolean;
+  accountNumber: string;
+  accountHolderName: string;
+  instructions: string;
+}
+
+export interface SimpleBankTransferSettings {
+  enabled: boolean;
+  bankName: string;
+  accountTitle: string;
+  accountNumber: string;
+  iban: string;
+  instructions: string;
+}
+
+export interface SimplePaymentSettings {
+  easypaisa: MobileWalletAccount;
+  jazzcash: MobileWalletAccount;
+  bankTransfer: SimpleBankTransferSettings;
+  receiptRequired: boolean;
+}
+
+export interface AnimationSettings {
+  enabled: boolean;
+  heroAutoSlide: boolean;
+  heroSlideDuration: number; // seconds
+  heroTransition: 'fade' | 'slide' | 'kenburns';
+  sectionReveals: boolean;
+  goldShimmer: boolean;
+  pageTransitions: boolean;
+  introEnabled?: boolean;
+  introDuration?: number; // seconds (2.0 - 4.0)
+  introStyle?: 'royal-spin' | 'gold-emerge' | 'minimal-sheen';
+}
+
+export interface PromoBannerConfig {
+  enabled: boolean;
+  eyebrow: string;
+  headline: string;
+  subtext: string;
+  ctaText: string;
+  ctaLink: string;
+  highlightCode?: string;
+  imageUrl?: string;
+}
+
+export interface BrandSettings {
+  enable3DWordmark: boolean;
+  goldShimmerOnLogo: boolean;
+  logoStyle: 'crest' | 'minimal';
+  tagline: string;
+  bannerLogoEnabled: boolean;
+  bannerLogoPosition: 'top-left' | 'top-right' | 'bottom-right';
+  bannerLogoSize: 'sm' | 'md' | 'lg';
+  goldTone: 'champagne' | 'classic' | 'antique';
+  displayFont: 'Cinzel' | 'Playfair Display' | 'Cormorant Garamond';
+}
+
+export interface SponsoredAdConfig {
+  enabled: boolean;
+  mode?: 'partner' | 'adsense' | 'custom';
+  sponsorLabel: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  ctaText: string;
+  ctaLink: string;
+  placement: 'bottom-left' | 'lower-home' | 'both' | 'mid-home';
+  size?: 'compact' | 'standard';
+  frequency?: 'always' | 'once-per-session' | 'once-per-day';
+  networkName?: string;
+  networkStatus?: 'not-configured' | 'pending-approval' | 'approved-active';
+  adsenseClientId?: string;
+  adsenseSlotId?: string;
+  adsenseInlineSlotId?: string;
+  adFormat?: 'auto' | 'horizontal' | 'rectangle';
+  customNetworkId?: string;
+  showOnDesktop?: boolean;
+  showOnTablet?: boolean;
+  showOnMobile?: boolean;
+  requireConsent?: boolean;
+  autoHideUnfilled?: boolean;
+  excludedPages?: string[];
+  lastVerifiedNote?: string;
+}
+
+export interface PolicyContent {
+  aboutStory: string;
+  aboutMission: string;
+  shippingPolicy: string;
+  returnPolicy: string;
+  privacyPolicy: string;
+  termsPolicy: string;
+}
+
+export interface Coupon {
+  id: string;
+  code: string;
+  description?: string;
+  discountType: 'percent' | 'fixed';
+  value: number;
+  minOrderAmount: number;
+  isActive: boolean;
+  expiresAt?: string;
+  usageLimit?: number;
+  usedCount?: number;
+  createdAt?: string;
 }
 
 export interface AnnouncementItem {
@@ -197,7 +352,7 @@ export interface HeroBanner {
 }
 
 export interface HomepageSectionConfig {
-  id: string; // e.g. 'trust' | 'hero' | 'categories' | 'premium_collection' | 'occasions' | 'gift_boxes' | 'personalized' | 'box_builder' | 'best_sellers' | 'featured' | 'sale' | 'explore' | 'why_us' | 'track_order' | 'reviews' | 'blogs' | 'shipping' | 'faq' | 'concierge'
+  id: string;
   name: string;
   isEnabled: boolean;
   order: number;
@@ -208,8 +363,8 @@ export interface HomepageSectionConfig {
   ctaLink?: string;
   backgroundImageUrl?: string;
   mobileBackgroundImageUrl?: string;
-  backgroundOverlayOpacity?: number; // 0 to 100
-  backgroundOverlayColor?: string; // e.g. '#280a13' or '#4a1525' or '#faf8f5'
+  backgroundOverlayOpacity?: number;
+  backgroundOverlayColor?: string;
   backgroundPosition?: 'center' | 'top' | 'bottom' | 'left' | 'right';
   backgroundColor?: string;
   textColor?: 'dark' | 'light';
@@ -219,12 +374,102 @@ export interface CustomerReview {
   id: string;
   customerName: string;
   city: string;
-  rating: number; // 1 to 5
+  rating: number;
   comment: string;
+  productId?: string;
   productName?: string;
   date: string;
   isApproved: boolean;
   isFeatured?: boolean;
+}
+
+export interface SavedAddress {
+  id: string;
+  label: string;
+  recipientName: string;
+  phone: string;
+  city: string;
+  address: string;
+  isDefault?: boolean;
+}
+
+export interface NavigationMenuItem {
+  id: string;
+  label: string;
+  target: string;
+  isVisible: boolean;
+  order: number;
+  isMegaMenu?: boolean;
+}
+
+export interface SeoSettings {
+  siteTitle: string;
+  metaDescription: string;
+  metaKeywords: string;
+  ogImageUrl?: string;
+  canonicalBaseUrl?: string;
+  googleSiteVerification?: string;
+}
+
+export type PaidAdSlotStatus = 'Active' | 'Expired' | 'Unpaid' | 'Paid';
+
+/**
+ * Public display document stored at `paid_ad_slots/slot_1` .. `paid_ad_slots/slot_6`.
+ * Contains ONLY public storefront display fields — zero financial or contact data.
+ */
+export interface PaidAdSlot {
+  id: string; // slot_1 .. slot_6
+  slotNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  enabled: boolean;
+  advertiserName: string;
+  bannerImageUrl: string;
+  destinationUrl?: string;
+  startDate?: string; // YYYY-MM-DD
+  expiryDate?: string; // YYYY-MM-DD
+  status: PaidAdSlotStatus;
+  updatedAt?: string;
+}
+
+/**
+ * Private admin-only payment & advertiser record stored at `paid_ad_records/{recordId}`.
+ * Never publicly readable. Tracks actual recorded payments only (zero fake earnings).
+ */
+export interface PaidAdRecord {
+  id: string;
+  slotNumber: 1 | 2 | 3 | 4 | 5 | 6;
+  advertiserName: string;
+  advertiserContact?: string;
+  bannerImageUrl?: string;
+  destinationUrl?: string;
+  startDate?: string;
+  expiryDate?: string;
+  price: number; // Agreed price in PKR
+  paymentReceived: number; // Actual cash/transfer recorded in PKR
+  paymentStatus: PaidAdSlotStatus;
+  paymentMethod?: string;
+  paymentReference?: string;
+  notes?: string;
+  isArchived?: boolean;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface SecondaryPromoCard {
+  id: string;
+  eyebrow: string;
+  title: string;
+  subtitle: string;
+  imageUrl: string;
+  ctaText: string;
+  ctaLink: string;
+  isActive: boolean;
+}
+
+export interface NewsletterSubscriber {
+  id: string;
+  email: string;
+  subscribedAt: string;
+  source?: string;
 }
 
 export interface BlogPost {
@@ -250,13 +495,12 @@ export interface FAQItem {
 }
 
 export interface ThemeSettings {
-  primaryColor: string; // deep berry / contrast pink: '#4a1525'
-  secondaryColor: string; // dusty rose: '#c96f86'
-  blushColor: string; // luxury blush pink: '#fce7eb'
-  accentColor: string; // elegant gold: '#d4af37'
-  creamBg: string; // warm cream: '#faf8f5'
-  charcoalText: string; // charcoal text: '#1f181b'
-  // Backward compatibility fields
+  primaryColor: string;
+  secondaryColor: string;
+  blushColor: string;
+  accentColor: string;
+  creamBg: string;
+  charcoalText: string;
   primaryGreen?: string;
   goldAccent?: string;
   blushPinkAccent?: string;
@@ -272,20 +516,29 @@ export interface StoreSettings {
   freeDeliveryThreshold: number;
   estimatedDeliveryDays?: string;
   shippingNotes?: string;
-  contactEmail?: string;
   contactPhone?: string;
   address?: string;
   announcement?: string;
   announcements?: AnnouncementItem[];
   trustItems?: TrustItem[];
   heroBanners?: HeroBanner[];
-  heroAutoSlideDuration?: number; // in seconds, default 5
+  heroAutoSlideDuration?: number;
   homepageSections?: HomepageSectionConfig[];
   themeSettings?: ThemeSettings;
   whatsappHelpButtonText?: string;
   whatsappHelpMessage?: string;
   whatsappHelpEnabled?: boolean;
   bankDetails?: BankPaymentDetails;
+  paymentGateways?: PaymentGatewaySettings;
+  simplePayments?: SimplePaymentSettings;
+  animationSettings?: AnimationSettings;
+  brandSettings?: BrandSettings;
+  seoSettings?: SeoSettings;
+  navigationLinks?: NavigationMenuItem[];
+  secondaryPromos?: SecondaryPromoCard[];
+  promoBanner?: PromoBannerConfig;
+  sponsoredAd?: SponsoredAdConfig;
+  policies?: PolicyContent;
   isInitialized?: boolean;
 }
 
@@ -298,5 +551,6 @@ export interface UserProfile {
   city?: string;
   role?: 'admin' | 'customer';
   wishlist?: string[];
+  savedAddresses?: SavedAddress[];
   createdAt?: string;
 }

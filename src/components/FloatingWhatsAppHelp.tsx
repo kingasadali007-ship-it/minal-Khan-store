@@ -1,35 +1,30 @@
 import React from 'react';
-import { Phone, MessageCircle } from 'lucide-react';
+import { MessageCircle } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 
 export const FloatingWhatsAppHelp: React.FC = () => {
   const { storeSettings } = useStore();
+  if (storeSettings.whatsappHelpEnabled === false) return null;
 
-  // Check if enabled (defaults to true)
-  const isEnabled = storeSettings.whatsappHelpEnabled !== false;
-  if (!isEnabled) return null;
-
-  const rawNumber = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
-  const buttonText = storeSettings.whatsappHelpButtonText || 'Need Help? Chat with Us';
-  const defaultMsg =
+  const cleanNum = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
+  const text = encodeURIComponent(
     storeSettings.whatsappHelpMessage ||
-    'Assalam-o-Alaikum MINAL KHAN! I would like personal assistance with gifts and delivery across Pakistan.';
-
-  const whatsappUrl = `https://wa.me/${rawNumber}?text=${encodeURIComponent(defaultMsg)}`;
+      'Hello MINAL KHAN! I need assistance with gifts and order tracking.'
+  );
 
   return (
     <a
-      href={whatsappUrl}
+      href={`https://wa.me/${cleanNum}?text=${text}`}
       target="_blank"
       rel="noopener noreferrer"
-      id="floating-whatsapp-help-btn"
-      className="fixed bottom-6 right-6 z-40 bg-[#25D366] hover:bg-[#20ba59] text-white p-3.5 rounded-full shadow-[0_4px_20px_rgba(37,211,102,0.4)] flex items-center gap-2.5 group transition-all duration-300 hover:scale-105 active:scale-95 select-none"
-      title="Chat with Customer Support on WhatsApp"
-      aria-label="Customer Support on WhatsApp"
+      aria-label="WhatsApp customer support"
+      className="fixed bottom-5 right-5 z-40 inline-flex items-center gap-2.5 px-4 py-3 rounded-full bg-[#0A0A0A] hover:bg-[#1e1b17] text-[#F5C7B8] border border-[#D89682]/60 shadow-2xl transition-transform duration-300 hover:-translate-y-0.5"
     >
-      <Phone className="w-5 h-5 sm:w-6 sm:h-6 shrink-0" />
-      <span className="max-w-0 overflow-hidden whitespace-nowrap group-hover:max-w-xs transition-all duration-300 font-bold text-xs pr-1">
-        {buttonText}
+      <span className="w-7 h-7 rounded-full bg-[#D89682] text-[#0A0A0A] flex items-center justify-center shrink-0">
+        <MessageCircle className="w-4 h-4" />
+      </span>
+      <span className="text-xs font-semibold tracking-wide hidden sm:inline whitespace-nowrap">
+        {storeSettings.whatsappHelpButtonText || 'WhatsApp Support'}
       </span>
     </a>
   );

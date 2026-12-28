@@ -12,8 +12,9 @@ import firebaseConfig from '../../firebase-applet-config.json';
 // Ensure Firebase App is initialized exactly once
 export const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
 
-// Initialize Cloud Firestore with experimentalForceLongPolling and persistentLocalCache.
-// 1. experimentalForceLongPolling resolves WebChannel stream transport errors in containerized reverse proxies.
+// Initialize Cloud Firestore with experimentalAutoDetectLongPolling and persistentLocalCache.
+// 1. experimentalAutoDetectLongPolling lets Firestore use streaming when supported and fall back to
+//    long-polling only when a proxy/firewall requires it, avoiding unnecessary 10s long-poll timeouts.
 // 2. persistentLocalCache (IndexedDB) dramatically reduces document read charges by serving cached
 //    documents locally on page reloads/reconnects and only reading changed documents from the network.
 let firestoreInstance: Firestore;
@@ -22,7 +23,7 @@ try {
     app,
     {
       ignoreUndefinedProperties: true,
-      experimentalForceLongPolling: true,
+      experimentalAutoDetectLongPolling: true,
       localCache: persistentLocalCache({
         tabManager: persistentMultipleTabManager(),
       }),
@@ -36,7 +37,7 @@ try {
       app,
       {
         ignoreUndefinedProperties: true,
-        experimentalForceLongPolling: true,
+        experimentalAutoDetectLongPolling: true,
       },
       firebaseConfig.firestoreDatabaseId
     );

@@ -2,23 +2,33 @@
   "entities": {
     "Product": {
       "title": "Product",
-      "description": "Gift store product item",
+      "description": "Luxury gift store product item",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "name": { "type": "string", "maxLength": 150 },
-        "nameUrdu": { "type": "string", "maxLength": 150 },
+        "name": { "type": "string", "maxLength": 160 },
         "price": { "type": "number" },
         "salePrice": { "type": "number" },
-        "description": { "type": "string", "maxLength": 2000 },
-        "descriptionUrdu": { "type": "string", "maxLength": 2000 },
+        "description": { "type": "string", "maxLength": 3000 },
         "category": { "type": "string", "maxLength": 80 },
+        "subcategory": { "type": "string", "maxLength": 80 },
         "occasion": { "type": "string", "maxLength": 80 },
         "stock": { "type": "number" },
-        "sku": { "type": "string", "maxLength": 50 },
-        "imageUrl": { "type": "string", "maxLength": 250000 },
+        "sku": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 300000 },
+        "images": { "type": "array" },
         "isActive": { "type": "boolean" },
         "isFeatured": { "type": "boolean" },
+        "isBestSeller": { "type": "boolean" },
+        "isPersonalized": { "type": "boolean" },
+        "isGiftBoxEligible": { "type": "boolean" },
+        "isOnSale": { "type": "boolean" },
+        "badge": { "type": "string", "maxLength": 50 },
+        "tags": { "type": "array" },
+        "includedItems": { "type": "array" },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 240 },
+        "imageAlt": { "type": "string", "maxLength": 160 },
         "createdAt": { "type": "string" },
         "updatedAt": { "type": "string" }
       },
@@ -26,15 +36,20 @@
     },
     "Category": {
       "title": "Category",
-      "description": "Gift category",
+      "description": "Gift category with optional subcategories",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string", "maxLength": 80 },
-        "nameUrdu": { "type": "string", "maxLength": 80 },
         "slug": { "type": "string", "maxLength": 80 },
-        "description": { "type": "string", "maxLength": 300 },
-        "imageUrl": { "type": "string", "maxLength": 50000 }
+        "description": { "type": "string", "maxLength": 400 },
+        "imageUrl": { "type": "string", "maxLength": 100000 },
+        "subcategories": { "type": "array" },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "seoTitle": { "type": "string", "maxLength": 120 },
+        "seoDescription": { "type": "string", "maxLength": 240 },
+        "imageAlt": { "type": "string", "maxLength": 160 }
       },
       "required": ["name", "slug"]
     },
@@ -45,73 +60,98 @@
       "properties": {
         "id": { "type": "string" },
         "name": { "type": "string", "maxLength": 80 },
-        "nameUrdu": { "type": "string", "maxLength": 80 },
         "slug": { "type": "string", "maxLength": 80 },
-        "description": { "type": "string", "maxLength": 300 },
-        "badge": { "type": "string", "maxLength": 40 }
+        "description": { "type": "string", "maxLength": 400 },
+        "badge": { "type": "string", "maxLength": 50 },
+        "imageUrl": { "type": "string", "maxLength": 100000 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" }
       },
       "required": ["name", "slug"]
     },
     "GiftBox": {
       "title": "GiftBox",
-      "description": "Base box packaging option for custom gift box builder",
+      "description": "Base packaging option for custom gift box builder",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "name": { "type": "string", "maxLength": 100 },
-        "nameUrdu": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 120 },
         "price": { "type": "number" },
-        "description": { "type": "string", "maxLength": 500 },
-        "color": { "type": "string", "maxLength": 50 },
-        "dimensions": { "type": "string", "maxLength": 50 },
-        "imageUrl": { "type": "string", "maxLength": 100000 },
-        "isActive": { "type": "boolean" }
+        "description": { "type": "string", "maxLength": 600 },
+        "color": { "type": "string", "maxLength": 60 },
+        "dimensions": { "type": "string", "maxLength": 60 },
+        "imageUrl": { "type": "string", "maxLength": 150000 },
+        "isActive": { "type": "boolean" },
+        "order": { "type": "number" }
       },
       "required": ["name", "price", "isActive"]
     },
+    "Coupon": {
+      "title": "Coupon",
+      "description": "Promotional discount coupon",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "code": { "type": "string", "maxLength": 40 },
+        "description": { "type": "string", "maxLength": 200 },
+        "discountType": { "type": "string", "enum": ["percent", "fixed"] },
+        "value": { "type": "number" },
+        "minOrderAmount": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "expiresAt": { "type": "string" },
+        "usageLimit": { "type": "number" },
+        "usedCount": { "type": "number" }
+      },
+      "required": ["code", "discountType", "value", "isActive"]
+    },
     "Order": {
       "title": "Order",
-      "description": "Customer order details",
+      "description": "Customer gift order details",
       "type": "object",
       "properties": {
         "id": { "type": "string" },
         "orderNumber": { "type": "string", "maxLength": 50 },
-        "customerName": { "type": "string", "maxLength": 100 },
-        "customerEmail": { "type": "string", "maxLength": 100 },
+        "customerName": { "type": "string", "maxLength": 120 },
+        "customerEmail": { "type": "string", "maxLength": 120 },
         "customerPhone": { "type": "string", "maxLength": 30 },
         "whatsappNumber": { "type": "string", "maxLength": 30 },
-        "address": { "type": "string", "maxLength": 300 },
+        "address": { "type": "string", "maxLength": 400 },
         "city": { "type": "string", "maxLength": 80 },
-        "deliveryInstructions": { "type": "string", "maxLength": 500 },
-        "items": { "type": "string" },
-        "customGiftBoxes": { "type": "string" },
+        "deliveryInstructions": { "type": "string", "maxLength": 600 },
+        "items": { "type": "array" },
         "subtotal": { "type": "number" },
+        "discountAmount": { "type": "number" },
+        "couponCode": { "type": "string", "maxLength": 40 },
         "deliveryCharges": { "type": "number" },
         "totalAmount": { "type": "number" },
         "orderStatus": { "type": "string", "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 80 },
+        "gatewayProvider": { "type": "string", "maxLength": 40 },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "paymentStatus": { "type": "string", "maxLength": 40 },
+        "paymentReceiptUrl": { "type": "string" },
         "userId": { "type": "string", "maxLength": 128 },
-        "createdAt": { "type": "string" }
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
       },
-      "required": ["customerName", "customerPhone", "address", "city", "totalAmount", "orderStatus"]
+      "required": ["customerName", "customerPhone", "address", "city", "items", "totalAmount", "orderStatus"]
     },
     "StoreSettings": {
       "title": "StoreSettings",
-      "description": "Global store configuration",
+      "description": "Global store configuration including banners, animations, sponsored ads, policies, and payment toggles",
       "type": "object",
       "properties": {
-        "id": { "type": "string" },
         "whatsappNumber": { "type": "string", "maxLength": 30 },
         "storeName": { "type": "string", "maxLength": 100 },
-        "tagline": { "type": "string", "maxLength": 150 },
-        "taglineUrdu": { "type": "string", "maxLength": 150 },
+        "tagline": { "type": "string", "maxLength": 180 },
         "defaultLanguage": { "type": "string", "maxLength": 10 },
         "deliveryCharges": { "type": "number" },
         "freeDeliveryThreshold": { "type": "number" },
-        "contactEmail": { "type": "string", "maxLength": 100 },
-        "contactPhone": { "type": "string", "maxLength": 30 },
-        "address": { "type": "string", "maxLength": 200 },
-        "announcement": { "type": "string", "maxLength": 300 },
-        "announcementUrdu": { "type": "string", "maxLength": 300 }
+        "animationSettings": { "type": "object" },
+        "promoBanner": { "type": "object" },
+        "sponsoredAd": { "type": "object" },
+        "policies": { "type": "object" },
+        "paymentGateways": { "type": "object" }
       },
       "required": ["whatsappNumber"]
     },
@@ -121,50 +161,76 @@
       "type": "object",
       "properties": {
         "id": { "type": "string" },
-        "name": { "type": "string", "maxLength": 100 },
-        "email": { "type": "string", "maxLength": 100 },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 120 },
         "phone": { "type": "string", "maxLength": 30 },
-        "address": { "type": "string", "maxLength": 300 },
+        "address": { "type": "string", "maxLength": 400 },
         "city": { "type": "string", "maxLength": 80 },
-        "role": { "type": "string", "maxLength": 30 },
-        "wishlist": { "type": "string" },
+        "role": { "type": "string", "enum": ["customer", "admin"] },
+        "wishlist": { "type": "array" },
         "createdAt": { "type": "string" }
       },
       "required": ["email"]
+    },
+    "PaidAdSlot": {
+      "title": "PaidAdSlot",
+      "description": "Public display data for one of the six paid advertising boxes (no private financial fields)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slotNumber": { "type": "number" },
+        "enabled": { "type": "boolean" },
+        "advertiserName": { "type": "string", "maxLength": 120 },
+        "bannerImageUrl": { "type": "string", "maxLength": 300000 },
+        "destinationUrl": { "type": "string", "maxLength": 400 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "status": { "type": "string", "enum": ["Active", "Expired", "Unpaid", "Paid"] },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["slotNumber", "enabled", "status"]
+    },
+    "PaidAdRecord": {
+      "title": "PaidAdRecord",
+      "description": "Admin-only advertiser payment and income record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "slotNumber": { "type": "number" },
+        "advertiserName": { "type": "string", "maxLength": 120 },
+        "advertiserContact": { "type": "string", "maxLength": 120 },
+        "bannerImageUrl": { "type": "string", "maxLength": 300000 },
+        "destinationUrl": { "type": "string", "maxLength": 400 },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "price": { "type": "number" },
+        "paymentReceived": { "type": "number" },
+        "paymentStatus": { "type": "string", "enum": ["Active", "Expired", "Unpaid", "Paid"] },
+        "paymentMethod": { "type": "string", "maxLength": 80 },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "isArchived": { "type": "boolean" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["slotNumber", "advertiserName", "price", "paymentReceived", "paymentStatus", "createdAt"]
     }
   },
   "firestore": {
-    "/products/{productId}": {
-      "schema": "Product",
-      "description": "Collection of store gift products"
-    },
-    "/categories/{categoryId}": {
-      "schema": "Category",
-      "description": "Collection of gift product categories"
-    },
-    "/occasions/{occasionId}": {
-      "schema": "Occasion",
-      "description": "Collection of celebratory gift occasions"
-    },
-    "/gift_boxes/{giftBoxId}": {
-      "schema": "GiftBox",
-      "description": "Collection of base gift box packaging options"
-    },
-    "/orders/{orderId}": {
-      "schema": "Order",
-      "description": "Collection of customer gift orders"
-    },
-    "/store_settings/{settingId}": {
-      "schema": "StoreSettings",
-      "description": "Store settings including WhatsApp number and delivery charges"
-    },
-    "/users/{userId}": {
-      "schema": "UserProfile",
-      "description": "Customer profiles and addresses"
-    },
-    "/admins/{adminId}": {
-      "schema": "UserProfile",
-      "description": "Admin users collection"
-    }
+    "/products/{productId}": { "schema": "Product", "description": "Catalog products" },
+    "/categories/{categoryId}": { "schema": "Category", "description": "Categories and subcategories" },
+    "/occasions/{occasionId}": { "schema": "Occasion", "description": "Gift occasions" },
+    "/gift_boxes/{giftBoxId}": { "schema": "GiftBox", "description": "Custom box packaging options" },
+    "/coupons/{couponId}": { "schema": "Coupon", "description": "Discount coupons" },
+    "/orders/{orderId}": { "schema": "Order", "description": "Customer orders" },
+    "/reviews/{reviewId}": { "schema": "CustomerReview", "description": "Customer reviews" },
+    "/blogs/{blogId}": { "schema": "BlogPost", "description": "Journal posts" },
+    "/faqs/{faqId}": { "schema": "FAQItem", "description": "FAQ entries" },
+    "/store_settings/{settingId}": { "schema": "StoreSettings", "description": "Store settings" },
+    "/users/{userId}": { "schema": "UserProfile", "description": "Customer profiles" },
+    "/admins/{adminId}": { "schema": "UserProfile", "description": "Admin directory" },
+    "/newsletter_subscribers/{subId}": { "schema": "NewsletterSubscriber", "description": "Newsletter email subscribers" },
+    "/paid_ad_slots/{slotId}": { "schema": "PaidAdSlot", "description": "Six homepage paid advertising slots (public display)" },
+    "/paid_ad_records/{recordId}": { "schema": "PaidAdRecord", "description": "Private advertiser payment records (admin only)" }
   }
 }

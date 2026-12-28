@@ -1,30 +1,38 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, Suspense, lazy } from 'react';
+import { AnimatePresence } from 'motion/react';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
+import { ToastProvider } from './components/ToastProvider';
+import { PageTransition } from './components/MotionPrimitives';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { SplashScreen } from './components/SplashScreen';
 import { FloatingWhatsAppHelp } from './components/FloatingWhatsAppHelp';
+import { SponsoredCornerAd } from './components/SponsoredCornerAd';
+import { AdConsentBanner } from './components/AdConsentBanner';
 import { HomePage } from './pages/HomePage';
-import { ShopPage } from './pages/ShopPage';
-import { CategoriesPage } from './pages/CategoriesPage';
-import { OccasionsPage } from './pages/OccasionsPage';
-import { GiftBoxBuilderPage } from './pages/GiftBoxBuilderPage';
-import { ProductDetailPage } from './pages/ProductDetailPage';
-import { CartPage } from './pages/CartPage';
-import { CheckoutPage } from './pages/CheckoutPage';
-import { TrackOrderPage } from './pages/TrackOrderPage';
-import { BlogsPage } from './pages/BlogsPage';
-import { FAQPage } from './pages/FAQPage';
-import { ShippingPage } from './pages/ShippingPage';
-import { WishlistPage } from './pages/WishlistPage';
-import { AccountPage } from './pages/AccountPage';
-import { AuthPage } from './pages/AuthPage';
-import { AboutUsPage, ContactPage, PrivacyPolicyPage, TermsDeliveryPage } from './pages/InfoPages';
-import { AdminDashboard } from './pages/admin/AdminDashboard';
 import { OrderWhatsAppModal } from './components/OrderWhatsAppModal';
+
+const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })));
+const CategoriesPage = lazy(() => import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
+const OccasionsPage = lazy(() => import('./pages/OccasionsPage').then((m) => ({ default: m.OccasionsPage })));
+const GiftBoxBuilderPage = lazy(() => import('./pages/GiftBoxBuilderPage').then((m) => ({ default: m.GiftBoxBuilderPage })));
+const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })));
+const CartPage = lazy(() => import('./pages/CartPage').then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import('./pages/CheckoutPage').then((m) => ({ default: m.CheckoutPage })));
+const BlogsPage = lazy(() => import('./pages/BlogsPage').then((m) => ({ default: m.BlogsPage })));
+const FAQPage = lazy(() => import('./pages/FAQPage').then((m) => ({ default: m.FAQPage })));
+const ShippingPage = lazy(() => import('./pages/ShippingPage').then((m) => ({ default: m.ShippingPage })));
+const WishlistPage = lazy(() => import('./pages/WishlistPage').then((m) => ({ default: m.WishlistPage })));
+const AccountPage = lazy(() => import('./pages/AccountPage').then((m) => ({ default: m.AccountPage })));
+const AuthPage = lazy(() => import('./pages/AuthPage').then((m) => ({ default: m.AuthPage })));
+const AboutUsPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.AboutUsPage })));
+const ContactPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.ContactPage })));
+const PrivacyPolicyPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.PrivacyPolicyPage })));
+const TermsDeliveryPage = lazy(() => import('./pages/InfoPages').then((m) => ({ default: m.TermsDeliveryPage })));
+const AdminDashboard = lazy(() => import('./pages/admin/AdminDashboard').then((m) => ({ default: m.AdminDashboard })));
 import { SearchModal } from './components/SearchModal';
 import { SEOHead } from './components/SEOHead';
 import { Product, CustomGiftBox } from './types';
@@ -41,7 +49,8 @@ function AppContent() {
     if (p === '/occasions' || p.startsWith('/occasions/')) return 'occasions';
     if (p === '/gift-box' || p === '/build-a-box' || p.startsWith('/gift-box/')) return 'box-builder';
     if (p === '/checkout' || p.startsWith('/checkout/')) return 'checkout';
-    if (p === '/track-order' || p.startsWith('/track-order/')) return 'track-order';
+    // Public order tracking removed — route directly to WhatsApp concierge / support
+    if (p === '/track-order' || p.startsWith('/track-order/')) return 'contact';
     if (p === '/blogs' || p === '/blog' || p.startsWith('/blogs/')) return 'blogs';
     if (p === '/faq' || p === '/faqs' || p.startsWith('/faq/')) return 'faq';
     if (p === '/shipping' || p.startsWith('/shipping/')) return 'shipping';
@@ -52,16 +61,17 @@ function AppContent() {
     if (p === '/cart') return 'cart';
     if (p === '/wishlist') return 'wishlist';
     if (p === '/account') return 'account';
+    if (p === '/auth') return 'auth';
     return 'home';
   };
 
-  // Initialize view: check URL for path vs normal customer storefront
   const [currentView, setCurrentView] = useState<string>(() => {
     if (typeof window !== 'undefined') {
       const hash = window.location.hash.toLowerCase();
       if (hash === '#admin') return 'admin';
       const search = new URLSearchParams(window.location.search);
       if (search.get('product')) return 'product-detail';
+      if (search.get('gateway')) return 'checkout';
       return getPathToView(window.location.pathname);
     }
     return 'home';
@@ -69,7 +79,9 @@ function AppContent() {
 
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [categoryFilter, setCategoryFilter] = useState<string>('All');
+  const [subcategoryFilter, setSubcategoryFilter] = useState<string>('All');
   const [occasionFilter, setOccasionFilter] = useState<string>('All');
+  const [searchFilter, setSearchFilter] = useState<string>('');
 
   // WhatsApp Order Modal State
   const [isWhatsAppModalOpen, setIsWhatsAppModalOpen] = useState(false);
@@ -80,7 +92,6 @@ function AppContent() {
   // Search Modal State
   const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  // Synchronize initial product from URL if ?product=ID is present
   useEffect(() => {
     if (typeof window !== 'undefined' && products.length > 0 && !selectedProduct) {
       const search = new URLSearchParams(window.location.search);
@@ -95,8 +106,17 @@ function AppContent() {
     }
   }, [products, selectedProduct]);
 
-  // Synchronize browser history / URL with view state
-  const navigateToView = (view: string) => {
+  const navigateToView = (rawView: string) => {
+    const clean = rawView.replace(/^\//, '').trim() || 'home';
+    const mapped =
+      clean === 'gift-box' || clean === 'build-a-box'
+        ? 'box-builder'
+        : clean === 'track-order'
+        ? 'contact'
+        : clean.startsWith('shop?')
+        ? 'shop'
+        : clean;
+
     if (typeof window !== 'undefined') {
       const viewToPathMap: Record<string, string> = {
         home: '/',
@@ -105,7 +125,6 @@ function AppContent() {
         occasions: '/occasions',
         'box-builder': '/gift-box',
         checkout: '/checkout',
-        'track-order': '/track-order',
         blogs: '/blogs',
         faq: '/faq',
         shipping: '/shipping',
@@ -116,20 +135,20 @@ function AppContent() {
         cart: '/cart',
         wishlist: '/wishlist',
         account: '/account',
+        auth: '/auth',
         admin: '/admin',
       };
-      const targetPath = viewToPathMap[view] || '/';
+      const targetPath = viewToPathMap[mapped] || '/';
       if (window.location.pathname !== targetPath) {
-        window.history.pushState({ view }, '', targetPath);
+        window.history.pushState({ view: mapped }, '', targetPath);
       }
     }
-    setCurrentView(view);
+    setCurrentView(mapped);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Browser back/forward button popstate handler
   useEffect(() => {
-    const handlePopState = (e: PopStateEvent) => {
+    const handlePopState = () => {
       if (typeof window !== 'undefined') {
         const search = new URLSearchParams(window.location.search);
         const prodId = search.get('product');
@@ -141,11 +160,9 @@ function AppContent() {
             return;
           }
         }
-        const mappedView = getPathToView(window.location.pathname);
-        setCurrentView(mappedView);
+        setCurrentView(getPathToView(window.location.pathname));
       }
     };
-
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, [products]);
@@ -153,7 +170,11 @@ function AppContent() {
   const handleSelectProduct = (product: Product) => {
     setSelectedProduct(product);
     if (typeof window !== 'undefined') {
-      window.history.pushState({ view: 'product-detail', productId: product.id }, '', `/shop?product=${product.id}`);
+      window.history.pushState(
+        { view: 'product-detail', productId: product.id },
+        '',
+        `/shop?product=${product.id}`
+      );
     }
     setCurrentView('product-detail');
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -180,34 +201,66 @@ function AppContent() {
     setIsWhatsAppModalOpen(true);
   };
 
-  const handleSelectCategoryFilter = (catName: string) => {
+  const handleSelectCategoryFilter = (catName: string, subName?: string) => {
     setCategoryFilter(catName);
+    setSubcategoryFilter(subName || 'All');
     setOccasionFilter('All');
+    setSearchFilter('');
     navigateToView('shop');
   };
 
   const handleSelectOccasionFilter = (occName: string) => {
     setOccasionFilter(occName);
     setCategoryFilter('All');
+    setSubcategoryFilter('All');
+    setSearchFilter('');
     navigateToView('shop');
   };
 
-  // If Admin view is active, render full-screen Admin Dashboard with noindex SEO protection
+  const handleSearchSubmit = (query: string) => {
+    setSearchFilter(query);
+    setCategoryFilter('All');
+    setSubcategoryFilter('All');
+    setOccasionFilter('All');
+    navigateToView('shop');
+  };
+
+  const pageTransitionsEnabled =
+    storeSettings.animationSettings?.enabled !== false &&
+    storeSettings.animationSettings?.pageTransitions !== false;
+
+  const RouteFallback = (
+    <div className="min-h-[60vh] flex items-center justify-center bg-[#0A0A0A]">
+      <div className="w-8 h-8 rounded-full border-2 border-[#D89682]/30 border-t-[#D89682] animate-spin" />
+    </div>
+  );
+
   if (currentView === 'admin') {
     return (
       <>
         <SEOHead currentView="admin" />
-        <AdminDashboard onExitAdmin={() => navigateToView('home')} />
+        <Suspense fallback={RouteFallback}>
+          <AdminDashboard onExitAdmin={() => navigateToView('home')} />
+        </Suspense>
       </>
     );
   }
 
+  const isDarkView =
+    currentView === 'home' ||
+    currentView === 'shop' ||
+    currentView === 'categories' ||
+    currentView === 'product-detail' ||
+    currentView === 'account';
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#faf8f5] text-stone-900 font-sans selection:bg-[#d4af37] selection:text-[#1b3022] overflow-x-hidden w-full max-w-full">
-      {/* Splash Screen */}
+    <div
+      className={`min-h-screen flex flex-col font-sans selection:bg-[#D89682] selection:text-[#0A0A0A] overflow-x-hidden w-full max-w-full ${
+        isDarkView ? 'bg-[#0A0A0A] text-[#faf7f2]' : 'bg-[#faf7f2] text-[#1c1917]'
+      }`}
+    >
       {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
 
-      {/* Dynamic SEO, Canonical & Structured Data */}
       <SEOHead
         currentView={currentView}
         selectedProduct={selectedProduct}
@@ -215,139 +268,122 @@ function AppContent() {
         occasionFilter={occasionFilter}
       />
 
-      {/* Announcement Bar */}
-      <AnnouncementBar
-        announcements={storeSettings.announcements}
-        onCtaClick={(cta) => {
-          if (cta === 'box-builder' || cta === 'shop' || cta === 'shipping') {
-            navigateToView(cta);
-          }
-        }}
-      />
+      <AnnouncementBar onNavigate={navigateToView} />
 
-      {/* Global Navigation */}
       <Navbar
         currentView={currentView}
         setCurrentView={navigateToView}
         onOpenSearch={() => setIsSearchOpen(true)}
+        onSelectProduct={handleSelectProduct}
+        onSelectCategoryFilter={handleSelectCategoryFilter}
+        onSearchSubmit={handleSearchSubmit}
       />
 
-      {/* Main App Body */}
       <main className="flex-1 w-full max-w-full overflow-x-hidden">
-        {currentView === 'home' && (
-          <HomePage
-            setCurrentView={navigateToView}
-            onSelectProduct={handleSelectProduct}
-            onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
-            onSelectCategoryFilter={handleSelectCategoryFilter}
-            onSelectOccasionFilter={handleSelectOccasionFilter}
-          />
-        )}
+        <AnimatePresence mode="wait">
+          <PageTransition viewKey={currentView} enabled={pageTransitionsEnabled}>
+            <Suspense fallback={RouteFallback}>
+            {currentView === 'home' && (
+              <HomePage
+                setCurrentView={navigateToView}
+                onSelectProduct={handleSelectProduct}
+                onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
+                onSelectCategoryFilter={(cat) => handleSelectCategoryFilter(cat)}
+                onSelectOccasionFilter={handleSelectOccasionFilter}
+              />
+            )}
 
-        {currentView === 'shop' && (
-          <ShopPage
-            setCurrentView={navigateToView}
-            onSelectProduct={handleSelectProduct}
-            onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
-            initialCategoryFilter={categoryFilter}
-            initialOccasionFilter={occasionFilter}
-          />
-        )}
+            {currentView === 'shop' && (
+              <ShopPage
+                setCurrentView={navigateToView}
+                onSelectProduct={handleSelectProduct}
+                onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
+                initialCategoryFilter={categoryFilter}
+                initialSubcategoryFilter={subcategoryFilter}
+                initialOccasionFilter={occasionFilter}
+                initialSearchQuery={searchFilter}
+              />
+            )}
 
-        {currentView === 'categories' && (
-          <CategoriesPage onSelectCategory={handleSelectCategoryFilter} />
-        )}
+            {currentView === 'categories' && (
+              <CategoriesPage onSelectCategory={handleSelectCategoryFilter} />
+            )}
 
-        {currentView === 'occasions' && (
-          <OccasionsPage onSelectOccasion={handleSelectOccasionFilter} />
-        )}
+            {currentView === 'occasions' && (
+              <OccasionsPage onSelectOccasion={handleSelectOccasionFilter} />
+            )}
 
-        {currentView === 'box-builder' && (
-          <GiftBoxBuilderPage
-            setCurrentView={navigateToView}
-            onOpenWhatsAppBoxOrder={handleInstantWhatsAppBox}
-          />
-        )}
+            {currentView === 'box-builder' && (
+              <GiftBoxBuilderPage
+                setCurrentView={navigateToView}
+                onOpenWhatsAppBoxOrder={handleInstantWhatsAppBox}
+              />
+            )}
 
-        {currentView === 'product-detail' && selectedProduct && (
-          <ProductDetailPage
-            product={selectedProduct}
-            onBack={() => navigateToView('shop')}
-            onInstantWhatsApp={handleInstantWhatsAppProduct}
-            setCurrentView={navigateToView}
-            onSelectProduct={handleSelectProduct}
-          />
-        )}
+            {currentView === 'product-detail' && selectedProduct && (
+              <ProductDetailPage
+                product={selectedProduct}
+                onBack={() => navigateToView('shop')}
+                onInstantWhatsApp={handleInstantWhatsAppProduct}
+                setCurrentView={navigateToView}
+                onSelectProduct={handleSelectProduct}
+              />
+            )}
 
-        {currentView === 'cart' && (
-          <CartPage
-            setCurrentView={navigateToView}
-            onOpenWhatsAppCartOrder={handleOpenCartWhatsApp}
-          />
-        )}
+            {currentView === 'cart' && (
+              <CartPage
+                setCurrentView={navigateToView}
+                onOpenWhatsAppCartOrder={handleOpenCartWhatsApp}
+              />
+            )}
 
-        {currentView === 'checkout' && (
-          <CheckoutPage
-            setCurrentView={navigateToView}
-            onSelectProduct={handleSelectProduct}
-          />
-        )}
+            {currentView === 'checkout' && (
+              <CheckoutPage setCurrentView={navigateToView} />
+            )}
 
-        {currentView === 'track-order' && (
-          <TrackOrderPage setCurrentView={navigateToView} />
-        )}
+            {currentView === 'blogs' && (
+              <BlogsPage setCurrentView={navigateToView} />
+            )}
 
-        {currentView === 'blogs' && (
-          <BlogsPage
-            setCurrentView={navigateToView}
-            onSelectCategory={handleSelectCategoryFilter}
-          />
-        )}
+            {currentView === 'faq' && <FAQPage setCurrentView={navigateToView} />}
 
-        {currentView === 'faq' && (
-          <FAQPage setCurrentView={navigateToView} />
-        )}
+            {currentView === 'shipping' && <ShippingPage setCurrentView={navigateToView} />}
 
-        {currentView === 'shipping' && (
-          <ShippingPage setCurrentView={navigateToView} />
-        )}
+            {currentView === 'wishlist' && (
+              <WishlistPage
+                setCurrentView={navigateToView}
+                onSelectProduct={handleSelectProduct}
+                onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
+              />
+            )}
 
-        {currentView === 'wishlist' && (
-          <WishlistPage
-            setCurrentView={navigateToView}
-            onSelectProduct={handleSelectProduct}
-            onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
-          />
-        )}
+            {currentView === 'account' && <AccountPage setCurrentView={navigateToView} />}
 
-        {currentView === 'account' && (
-          <AccountPage setCurrentView={navigateToView} />
-        )}
+            {currentView === 'auth' && <AuthPage setCurrentView={navigateToView} />}
 
-        {currentView === 'auth' && (
-          <AuthPage setCurrentView={navigateToView} />
-        )}
-
-        {currentView === 'about' && <AboutUsPage />}
-        {currentView === 'contact' && <ContactPage />}
-        {currentView === 'privacy' && <PrivacyPolicyPage />}
-        {currentView === 'terms' && <TermsDeliveryPage />}
+            {currentView === 'about' && <AboutUsPage />}
+            {currentView === 'contact' && <ContactPage />}
+            {currentView === 'privacy' && <PrivacyPolicyPage />}
+            {currentView === 'terms' && <TermsDeliveryPage />}
+            </Suspense>
+          </PageTransition>
+        </AnimatePresence>
       </main>
 
-      {/* Global Footer */}
       <Footer setCurrentView={navigateToView} />
 
-      {/* Floating WhatsApp Help & Concierge */}
-      <FloatingWhatsAppHelp whatsappNumber={storeSettings.whatsappNumber} />
+      <SponsoredCornerAd currentView={currentView} onNavigate={navigateToView} />
 
-      {/* Search Modal */}
+      <AdConsentBanner currentView={currentView} onNavigate={navigateToView} />
+
+      <FloatingWhatsAppHelp />
+
       <SearchModal
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
         onSelectProduct={handleSelectProduct}
       />
 
-      {/* WhatsApp Order Modal */}
       <OrderWhatsAppModal
         isOpen={isWhatsAppModalOpen}
         onClose={() => setIsWhatsAppModalOpen(false)}
@@ -365,7 +401,9 @@ export default function App() {
     <LanguageProvider>
       <AuthProvider>
         <StoreProvider>
-          <AppContent />
+          <ToastProvider>
+            <AppContent />
+          </ToastProvider>
         </StoreProvider>
       </AuthProvider>
     </LanguageProvider>

@@ -2,44 +2,461 @@
 
 @layer base {
   :root {
-    --font-cinzel: 'Cinzel', serif;
-    --font-sans: 'Plus Jakarta Sans', sans-serif;
-    --font-urdu: 'Noto Nastaliq Urdu', 'Jameel Noori Nastaleeq', serif;
+    --font-cinzel: 'Cinzel', Georgia, serif;
+    --font-display: 'Cinzel', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+
+    /* MINAL KHAN Luxury Deep Jet Black, Metallic Rose-Gold, Champagne Peach & Warm Bronze Palette */
+    --mk-obsidian: #0a0a0a;
+    --mk-onyx: #110f0f;
+    --mk-charcoal: #1a1615;
+    --mk-gold: #d89682;
+    --mk-gold-light: #f5c7b8;
+    --mk-gold-dark: #9e5b49;
+    --mk-gold-shadow: #4e2b22;
+    --mk-rose: #e5a998;
+    --mk-rose-soft: #f5c7b8;
+    --mk-ivory: #faf6f4;
+    --mk-cream: #efe1db;
+    --mk-border-light: #ead7cf;
+    --mk-border-dark: rgba(216, 150, 130, 0.28);
+  }
+
+  html {
+    scroll-behavior: smooth;
   }
 
   body {
     font-family: var(--font-sans);
-    color: #1e293b;
-    background-color: #faf8f5;
+    color: #faf6f4;
+    background-color: #0a0a0a;
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   .font-display {
-    font-family: var(--font-cinzel);
+    font-family: var(--font-display);
   }
 
-  .font-urdu {
-    font-family: var(--font-urdu);
-    line-height: 2.2;
-  }
-
-  [dir="rtl"] {
-    text-align: right;
+  h1, h2, h3 {
+    text-wrap: balance;
   }
 }
 
-/* Custom scrollbar for luxury gift aesthetic */
+/* Deep Jet Black Surface with Soft Champagne-Peach Ambient Lighting */
+.bg-glossy-obsidian {
+  background-color: #0a0a0a;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(216, 150, 130, 0.1) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 100%, rgba(245, 199, 184, 0.06) 0%, transparent 70%),
+    linear-gradient(160deg, #131010 0%, #0a0a0a 48%, #0f0c0b 100%);
+}
+
+/* Luxury Metallic Rose-Gold Helpers */
+.bg-gold-gradient {
+  background: linear-gradient(135deg, #9e5b49 0%, #f5c7b8 50%, #d89682 100%);
+}
+
+.text-gold-gradient {
+  background: linear-gradient(135deg, #f5c7b8 0%, #e5a998 52%, #b76e5a 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Realistic 3D Metallic Rose-Gold Lettering */
+.mk-gold-3d-wrap {
+  position: relative;
+  display: inline-block;
+  line-height: 1.05;
+}
+
+.mk-gold-3d-depth {
+  position: absolute;
+  inset: 0;
+  color: var(--mk-gold-shadow);
+  text-shadow:
+    0 1px 0 #9e5b49,
+    0 2px 0 #6d3c30,
+    0 3px 0 #44231b,
+    0 4px 0 #26130f,
+    0 6px 14px rgba(0, 0, 0, 0.85),
+    0 0 22px rgba(216, 150, 130, 0.24);
+  pointer-events: none;
+  user-select: none;
+}
+
+.mk-gold-3d-face {
+  position: relative;
+  z-index: 1;
+  background-image: linear-gradient(
+    180deg,
+    #fff0eb 0%,
+    #f5c7b8 24%,
+    #e5a998 52%,
+    #b76e5a 78%,
+    #f5c7b8 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Restrained Animated Specular Rose-Gold Shimmer */
+@keyframes mk-gold-shimmer-sweep {
+  0%, 100% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+}
+
+.mk-gold-shimmer-text {
+  background-image: linear-gradient(
+    115deg,
+    #b76e5a 0%,
+    #f5c7b8 28%,
+    #fff4ef 46%,
+    #d89682 64%,
+    #9e5b49 84%,
+    #f5c7b8 100%
+  );
+  background-size: 240% 100%;
+  animation: mk-gold-shimmer-sweep 6.5s ease-in-out infinite;
+}
+
+.mk-gold-rule {
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(216, 150, 130, 0.62), transparent);
+}
+
+.btn-gold-shimmer {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #9e5b49 0%, #d89682 52%, #f5c7b8 100%);
+  color: #0a0a0a;
+  box-shadow: 0 8px 24px -10px rgba(216, 150, 130, 0.48), inset 0 1px 0 rgba(255, 240, 235, 0.55);
+}
+
+.btn-gold-shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-120%) skewX(-20deg);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.45) 50%,
+    transparent 100%
+  );
+  transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-gold-shimmer:hover::after {
+  transform: translateX(130%) skewX(-20deg);
+}
+
+/* Compositor-only Ken Burns Hero Zoom */
+@keyframes mk-kenburns {
+  0% {
+    transform: scale(1) translate3d(0, 0, 0);
+  }
+  100% {
+    transform: scale(1.07) translate3d(-1%, -0.5%, 0);
+  }
+}
+
+.animate-kenburns {
+  animation: mk-kenburns 9s ease-out forwards;
+  will-change: transform;
+}
+
+/* Subtle Promo / Trust Marquee */
+@keyframes mk-marquee {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-mk-marquee {
+  display: flex;
+  width: max-content;
+  animation: mk-marquee 32s linear infinite;
+  will-change: transform;
+}
+
+.animate-mk-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Luxury Loading Skeleton Shimmer */
+@keyframes mk-skeleton {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(100%);
+  }
+}
+
+.mk-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: #ece5d8;
+}
+
+.mk-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 252, 245, 0.65) 50%,
+    transparent 100%
+  );
+  animation: mk-skeleton 1.5s ease-in-out infinite;
+}
+
+.mk-skeleton-dark {
+  position: relative;
+  overflow: hidden;
+  background-color: #181512;
+}
+
+.mk-skeleton-dark::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(216, 150, 130, 0.14) 50%,
+    transparent 100%
+  );
+  animation: mk-skeleton 1.6s ease-in-out infinite;
+}
+
+/* Subtle gold hairline sheen */
+@keyframes mk-gold-line {
+  0% {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+}
+
+.animate-gold-line {
+  transform-origin: left center;
+  animation: mk-gold-line 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Hero slide progress fill */
+@keyframes mk-progress {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
+.animate-mk-progress {
+  transform-origin: left center;
+  animation-name: mk-progress;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+
+/* Luxury 3D Website Intro Animation */
+@keyframes mk-intro-spin-3d {
+  0% {
+    transform: perspective(1100px) rotateY(0deg) rotateX(8deg) scale(0.84);
+    opacity: 0;
+  }
+  18% {
+    opacity: 1;
+  }
+  50% {
+    transform: perspective(1100px) rotateY(180deg) rotateX(-5deg) scale(1.04);
+    opacity: 1;
+  }
+  85% {
+    transform: perspective(1100px) rotateY(360deg) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(1100px) rotateY(360deg) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mk-intro-emerge {
+  0% {
+    transform: perspective(1100px) translateZ(-120px) rotateX(22deg) scale(0.75);
+    opacity: 0;
+  }
+  55% {
+    transform: perspective(1100px) translateZ(18px) rotateX(-3deg) scale(1.05);
+    opacity: 1;
+  }
+  100% {
+    transform: perspective(1100px) translateZ(0) rotateX(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes mk-intro-sheen-orbit {
+  0% {
+    transform: rotate(0deg);
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: rotate(360deg);
+    opacity: 0.4;
+  }
+}
+
+@keyframes mk-intro-dust {
+  0% {
+    transform: translateY(0) translateX(0) scale(0.8);
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.75;
+  }
+  100% {
+    transform: translateY(-70px) translateX(12px) scale(1.15);
+    opacity: 0;
+  }
+}
+
+.mk-intro-stage {
+  perspective: 1100px;
+  transform-style: preserve-3d;
+}
+
+.mk-intro-crest-spin {
+  transform-style: preserve-3d;
+  animation: mk-intro-spin-3d 2.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.mk-intro-crest-emerge {
+  transform-style: preserve-3d;
+  animation: mk-intro-emerge 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.mk-intro-ring-orbit {
+  animation: mk-intro-sheen-orbit 6s linear infinite;
+  will-change: transform, opacity;
+}
+
+.mk-intro-dust {
+  position: absolute;
+  border-radius: 9999px;
+  background: radial-gradient(circle, #fff3c9 0%, #D89682 60%, transparent 100%);
+  animation-name: mk-intro-dust;
+  animation-timing-function: ease-out;
+  animation-iteration-count: infinite;
+  pointer-events: none;
+}
+
+/* Reduced Motion Respect */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-kenburns,
+  .animate-mk-marquee,
+  .mk-skeleton::after,
+  .mk-skeleton-dark::after,
+  .animate-gold-line,
+  .animate-mk-progress,
+  .mk-gold-shimmer-text,
+  .btn-gold-shimmer::after,
+  .mk-intro-crest-spin,
+  .mk-intro-crest-emerge,
+  .mk-intro-ring-orbit,
+  .mk-intro-dust {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* Global Toggle Class when Admin Disables Animations */
+html.mk-no-motion *,
+html.mk-no-motion *::before,
+html.mk-no-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* Nav Gold Hover Underline */
+.nav-gold-link {
+  position: relative;
+}
+
+.nav-gold-link::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1.5px;
+  background: linear-gradient(90deg, transparent, #d89682, transparent);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-gold-link:hover::after,
+.nav-gold-link[data-active='true']::after {
+  transform: scaleX(1);
+}
+
+/* Tabular Numbers for Prices & Metrics */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Hide scrollbars cleanly for horizontal carousels */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Luxury Jet Black & Rose-Gold Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #f1ece4;
+  background: #0a0a0a;
 }
 ::-webkit-scrollbar-thumb {
-  background: #d4af37;
+  background: linear-gradient(180deg, #f5c7b8, #9e5b49);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #b89628;
+  background: #d89682;
 }

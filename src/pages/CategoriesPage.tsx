@@ -1,82 +1,205 @@
-import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { ArrowRight, Gift, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { SectionReveal } from '../components/MotionPrimitives';
+import { BannerLogoMark } from '../components/BannerLogoMark';
 
 interface CategoriesPageProps {
-  onSelectCategory: (categoryName: string) => void;
+  onSelectCategory: (categoryName: string, subcategoryName?: string) => void;
 }
 
 export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory }) => {
-  const { categories, products } = useStore();
+  const { categories, products, storeSettings } = useStore();
+  const animEnabled = storeSettings.animationSettings?.enabled !== false;
+  const [sortBy, setSortBy] = useState<'order' | 'name' | 'count'>('order');
+
+  const productCountByCat = useMemo(() => {
+    const map = new Map<string, number>();
+    products
+      .filter((p) => p.isActive !== false)
+      .forEach((p) => {
+        const k = p.category.toLowerCase();
+        map.set(k, (map.get(k) || 0) + 1);
+      });
+    return map;
+  }, [products]);
+
+  const activeCategories = useMemo(() => {
+    const list = categories.filter((c) => c.isActive !== false);
+    const sorted = [...list].sort((a, b) => {
+      if (sortBy === 'name') return a.name.localeCompare(b.name);
+      if (sortBy === 'count') {
+        const ca = productCountByCat.get(a.name.toLowerCase()) || 0;
+        const cb = productCountByCat.get(b.name.toLowerCase()) || 0;
+        return cb - ca || a.name.localeCompare(b.name);
+      }
+      return (a.order ?? 0) - (b.order ?? 0);
+    });
+    return sorted;
+  }, [categories, sortBy, productCountByCat]);
+
+  const featuredCategories = useMemo(
+    () => activeCategories.filter((c) => c.isFeatured),
+    [activeCategories]
+  );
 
   return (
-    <div className="bg-[#faf8f5] min-h-screen py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
-        <div className="text-center max-w-2xl mx-auto space-y-3">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#1b3022]/10 border border-[#d4af37]/40 text-[#1b3022] text-xs font-bold uppercase tracking-widest">
-            <Sparkles className="w-3.5 h-3.5 text-[#d4af37]" />
-            <span>Curated Gift Collections</span>
-          </div>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#1b3022]">
-            Shop by Category
-          </h1>
-          <p className="text-xs sm:text-sm text-stone-600 leading-relaxed font-light">
-            Discover our curated departments including luxury perfumes, chronographs, leather accessories, artisan chocolates, personalized mugs, fresh floral hatboxes, fine jewellery, and bespoke gift boxes across Pakistan.
+    <div className="bg-[#0A0A0A] text-[#faf7f2] min-h-screen">
+      {/* Banner */}
+      <div className="relative bg-glossy-obsidian text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-18 overflow-hidden">
+        <BannerLogoMark sizeOverride="sm" />
+        <div className="relative z-10 max-w-3xl mx-auto px-4 text-center space-y-3">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+            All Store Departments
+          </p>
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold">Shop by Category</h1>
+          <div className="mk-gold-rule w-20 mx-auto" />
+          <p className="text-xs sm:text-sm text-[#e8dfd0]/70 leading-relaxed font-light">
+            Browse every curated department managed inside MINAL KHAN, complete with subcategories and live product counts.
           </p>
         </div>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">
-          {categories.map((cat) => {
-            const productCount = products.filter(
-              (p) => p.isActive && p.category.toLowerCase() === cat.name.toLowerCase()
-            ).length;
-
-            return (
-              <div
-                key={cat.id || cat.slug}
-                onClick={() => onSelectCategory(cat.name)}
-                className="group relative rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-500 cursor-pointer bg-white border border-[#e8dfd3] hover:border-[#d4af37] flex flex-col"
-              >
-                {/* Visual Image Header */}
-                <div className="relative aspect-4/3 w-full overflow-hidden bg-stone-200">
-                  {cat.imageUrl ? (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
+        {/* Featured Spotlight Strip */}
+        {featuredCategories.length > 0 && (
+          <section className="space-y-6">
+            <div className="pb-4 border-b border-[#D89682]/20">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+                Spotlight
+              </p>
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#faf7f2] mt-1">
+                Featured Departments
+              </h2>
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              {featuredCategories.map((cat) => {
+                const count = productCountByCat.get(cat.name.toLowerCase()) || 0;
+                return (
+                  <button
+                    key={`feat-${cat.id || cat.slug}`}
+                    type="button"
+                    onClick={() => onSelectCategory(cat.name)}
+                    className="group relative h-56 overflow-hidden border border-[#D89682]/40 hover:border-[#D89682] bg-[#121010] text-left transition-all cursor-pointer"
+                  >
                     <img
-                      src={cat.imageUrl}
+                      src={cat.imageUrl || '/images/hero-luxury-atelier.jpg'}
                       alt={cat.name}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                      loading="lazy"
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-108"
                     />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-[#1b3022] text-[#d4af37]">
-                      <Sparkles className="w-10 h-10" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/45 to-transparent" />
+                    <BannerLogoMark compact positionOverride="top-left" />
+                    <span className="absolute top-3 right-3 z-20 px-2.5 py-0.5 bg-gradient-to-r from-[#9E5B49] to-[#D89682] text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.16em] rounded-full">
+                      Featured
+                    </span>
+                    <div className="absolute bottom-5 left-5 right-5 space-y-1">
+                      <h3 className="font-display text-xl font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">
+                        {cat.name}
+                      </h3>
+                      <p className="text-[11px] text-[#e8dfd0]/70 tabular-nums">
+                        {count} {count === 1 ? 'Product' : 'Products'}
+                      </p>
                     </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/20 to-transparent" />
-                  <span className="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-xs text-[11px] font-bold text-[#1b3022]">
-                    {productCount} {productCount === 1 ? 'Gift' : 'Gifts'}
-                  </span>
-                  <div className="absolute bottom-3 left-3 right-3">
-                    <h2 className="font-display text-xl sm:text-2xl font-bold text-white drop-shadow-xs">
-                      {cat.name}
-                    </h2>
-                  </div>
-                </div>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
 
-                {/* Card Body */}
-                <div className="p-5 flex-1 flex flex-col justify-between space-y-4">
-                  <p className="text-xs text-stone-600 line-clamp-2 leading-relaxed font-light">
-                    {cat.description || 'Artisan gifts carefully curated for memorable gestures.'}
-                  </p>
-                  <div className="pt-3 border-t border-stone-100 flex items-center justify-between">
-                    <span className="text-xs font-bold text-[#1b3022] group-hover:text-[#d4af37] flex items-center gap-1.5 transition-colors">
-                      <span>Explore Collection</span>
-                      <ArrowRight className="w-4 h-4 group-hover:translate-x-1.5 transition-transform" />
-                    </span>
-                    <span className="text-[10px] uppercase font-bold tracking-wider text-stone-400">
-                      MINAL KHAN
-                    </span>
+        {/* Controls */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10 text-xs">
+          <span className="inline-flex items-center gap-2 text-[#e8dfd0]/75 tabular-nums">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D89682]" />
+            Showing {activeCategories.length}{' '}
+            {activeCategories.length === 1 ? 'Category' : 'Categories'}
+          </span>
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+            className="px-3 py-2 bg-[#121010] border border-[#D89682]/30 text-xs text-[#faf7f2] outline-none focus:border-[#D89682] self-start sm:self-auto"
+          >
+            <option value="order">Sort: Store Order</option>
+            <option value="name">Sort: Name (A–Z)</option>
+            <option value="count">Sort: Most Products</option>
+          </select>
+        </div>
+
+        {/* All Categories Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {activeCategories.map((cat, idx) => {
+            const count = productCountByCat.get(cat.name.toLowerCase()) || 0;
+            return (
+              <SectionReveal
+                key={cat.id || cat.slug}
+                enabled={animEnabled}
+                delay={Math.min(idx * 0.04, 0.25)}
+              >
+                <div className="group h-full bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/65 overflow-hidden text-left transition-all flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(cat.name)}
+                    className="relative aspect-[16/10] w-full bg-[#181512] overflow-hidden cursor-pointer text-left"
+                  >
+                    {cat.imageUrl ? (
+                      <img
+                        src={cat.imageUrl}
+                        alt={cat.name}
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[#D89682]">
+                        <Gift className="w-10 h-10" />
+                      </div>
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent" />
+                    <BannerLogoMark compact positionOverride="top-left" />
+                    <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between">
+                      <h2 className="font-display text-xl font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">
+                        {cat.name}
+                      </h2>
+                      <span className="text-[11px] font-semibold text-[#D89682] tabular-nums">
+                        {count} {count === 1 ? 'Item' : 'Items'}
+                      </span>
+                    </div>
+                  </button>
+
+                  <div className="p-5 flex-1 flex flex-col justify-between gap-4">
+                    <div className="space-y-3">
+                      <p className="text-xs text-[#e8dfd0]/65 leading-relaxed line-clamp-2 font-light">
+                        {cat.description || 'Thoughtfully curated selections from MINAL KHAN.'}
+                      </p>
+                      {cat.subcategories && cat.subcategories.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {cat.subcategories.map((sub) => (
+                            <button
+                              key={sub}
+                              type="button"
+                              onClick={() => onSelectCategory(cat.name, sub)}
+                              className="px-2 py-0.5 border border-white/15 hover:border-[#D89682]/60 text-[10px] text-[#e8dfd0]/75 hover:text-[#F5C7B8] transition-colors cursor-pointer"
+                            >
+                              {sub}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => onSelectCategory(cat.name)}
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start"
+                    >
+                      <span>Explore Department</span>
+                      <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                    </button>
                   </div>
                 </div>
-              </div>
+              </SectionReveal>
             );
           })}
         </div>

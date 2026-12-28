@@ -1,91 +1,219 @@
-import React, { useEffect, useState } from 'react';
-import { Sparkles, Gift } from 'lucide-react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { BrandLogo } from './BrandLogo';
+import { useStore } from '../context/StoreContext';
+
+const INTRO_SESSION_KEY = 'mk_intro_seen_session';
+
+const GOLD_PARTICLES = [
+  { left: '16%', bottom: '20%', size: 4, delay: '0s', dur: '3.6s' },
+  { left: '28%', bottom: '30%', size: 3, delay: '0.4s', dur: '3.2s' },
+  { left: '42%', bottom: '18%', size: 5, delay: '0.2s', dur: '4.1s' },
+  { left: '56%', bottom: '26%', size: 3, delay: '0.7s', dur: '3.5s' },
+  { left: '68%', bottom: '22%', size: 4, delay: '0.1s', dur: '3.9s' },
+  { left: '80%', bottom: '28%', size: 3, delay: '0.5s', dur: '3.4s' },
+  { left: '34%', bottom: '42%', size: 2.5, delay: '0.9s', dur: '2.9s' },
+  { left: '62%', bottom: '40%', size: 2.5, delay: '0.6s', dur: '3.1s' },
+];
 
 interface SplashScreenProps {
   onFinish: () => void;
-  minDurationMs?: number;
+  forcePreview?: boolean;
+  overrideDuration?: number;
+  overrideStyle?: 'royal-spin' | 'gold-emerge' | 'minimal-sheen';
 }
 
-export const SplashScreen: React.FC<SplashScreenProps> = ({ onFinish, minDurationMs = 1400 }) => {
-  const [fading, setFading] = useState(false);
-  const [progress, setProgress] = useState(15);
+export const SplashScreen: React.FC<SplashScreenProps> = ({
+  onFinish,
+  forcePreview = false,
+  overrideDuration,
+  overrideStyle,
+}) => {
+  const { storeSettings, loading: storeLoading } = useStore();
+  const anim = storeSettings.animationSettings;
+
+  const introEnabled = forcePreview ? true : anim?.introEnabled !== false;
+  const introStyle = overrideStyle ?? anim?.introStyle ?? 'royal-spin';
+  const configuredDurationSec = Math.min(
+    4.0,
+    Math.max(2.0, Number(overrideDuration ?? anim?.introDuration ?? 2.6))
+  );
+
+  const [visible, setVisible] = useState(true);
+  const finishedRef = useRef(false);
+
+  const completeIntro = useCallback(() => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    setVisible(false);
+    if (!forcePreview) {
+      try {
+        sessionStorage.setItem(INTRO_SESSION_KEY, '1');
+      } catch {
+        // ignore storage errors
+      }
+    }
+    window.setTimeout(onFinish, 450);
+  }, [forcePreview, onFinish]);
 
   useEffect(() => {
-    // Smooth progress simulation
-    const interval = setInterval(() => {
-      setProgress((prev) => {
-        if (prev >= 95) {
-          clearInterval(interval);
-          return 98;
-        }
-        return prev + Math.floor(Math.random() * 18 + 12);
-      });
-    }, 180);
+    if (!introEnabled) {
+      onFinish();
+      return;
+    }
 
-    // Fade out and finish callback
-    const timer = setTimeout(() => {
-      setProgress(100);
-      setFading(true);
-      setTimeout(() => {
-        onFinish();
-      }, 400); // 400ms fade duration
-    }, minDurationMs);
+    if (!forcePreview) {
+      try {
+        if (sessionStorage.getItem(INTRO_SESSION_KEY) === '1') {
+          onFinish();
+          return;
+        }
+      } catch {
+        // ignore storage errors
+      }
+    }
+
+    const prefersReduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const totalMs = prefersReduced ? 650 : Math.round(configuredDurationSec * 1000);
+    const hideTimer = window.setTimeout(completeIntro, totalMs);
 
     return () => {
-      clearInterval(interval);
-      clearTimeout(timer);
+      window.clearTimeout(hideTimer);
     };
-  }, [minDurationMs, onFinish]);
+  }, [introEnabled, forcePreview, configuredDurationSec, completeIntro, onFinish]);
+
+  if (!introEnabled) return null;
+
+  const crestAnimClass =
+    introStyle === 'royal-spin'
+      ? 'mk-intro-crest-spin'
+      : introStyle === 'gold-emerge'
+      ? 'mk-intro-crest-emerge'
+      : '';
 
   return (
-    <div
-      id="minal-splash-screen"
-      className={`fixed inset-0 z-[9999] flex flex-col items-center justify-center bg-[#280a13] text-[#fce7eb] transition-opacity duration-400 ease-out select-none px-4 ${
-        fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
-      }`}
-      aria-hidden="true"
-    >
-      {/* Background radial glow */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-[#4a1525] via-[#280a13] to-[#16050b] pointer-events-none" />
-      
-      {/* Subtle gold grid pattern */}
-      <div className="absolute inset-0 opacity-5 bg-[radial-gradient(#d4af37_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none" />
+    <AnimatePresence>
+      {visible && (
+        <motion.div
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0, scale: 1.02 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-[220] flex flex-col items-center justify-center overflow-hidden bg-[#0A0A0A] select-none"
+          role="dialog"
+          aria-modal="true"
+          aria-label="MINAL KHAN luxury opening intro"
+        >
+          {/* Deep Glossy Spotlight Glow */}
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 pointer-events-none"
+            style={{
+              background:
+                'radial-gradient(circle at 50% 44%, rgba(216, 150, 130,0.22) 0%, rgba(180,140,40,0.08) 28%, rgba(7,6,5,0) 62%)',
+            }}
+          />
 
-      <div className="relative z-10 flex flex-col items-center text-center max-w-sm mx-auto space-y-6">
-        {/* Emblem / Monogram Icon */}
-        <div className="relative">
-          <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-gradient-to-br from-[#4a1525] to-[#280a13] border-2 border-[#d4af37]/70 shadow-[0_0_35px_rgba(212,175,55,0.3)] flex items-center justify-center transition-transform transform">
-            <Gift className="w-10 h-10 sm:w-12 sm:h-12 text-[#d4af37] drop-shadow-[0_2px_8px_rgba(212,175,55,0.5)]" />
+          {/* Subtle Golden Floating Dust Particles */}
+          <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
+            {GOLD_PARTICLES.map((p, idx) => (
+              <span
+                key={idx}
+                className="mk-intro-dust"
+                style={{
+                  left: p.left,
+                  bottom: p.bottom,
+                  width: `${p.size}px`,
+                  height: `${p.size}px`,
+                  animationDelay: p.delay,
+                  animationDuration: p.dur,
+                }}
+              />
+            ))}
           </div>
-          <Sparkles className="w-5 h-5 text-[#d4af37] absolute -top-1.5 -right-1.5 animate-pulse" />
-        </div>
 
-        {/* Brand Name & Tagline */}
-        <div className="space-y-2">
-          <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4af37]/15 border border-[#d4af37]/35 text-[#d4af37] text-[10px] sm:text-xs font-semibold uppercase tracking-[0.2em]">
-            <span>Pakistan’s Premier Gift Atelier</span>
-          </div>
-          <h1 className="font-display text-3xl sm:text-4xl font-extrabold tracking-[0.18em] text-[#faf6ee] drop-shadow-sm">
-            MINAL KHAN
-          </h1>
-          <p className="text-[11px] sm:text-xs text-[#d4af37]/90 font-medium tracking-[0.22em] uppercase">
-            Premium Gifts & Customized Gift Boxes
-          </p>
-        </div>
+          {/* Center 3D Stage */}
+          <div className="mk-intro-stage relative z-10 flex flex-col items-center gap-6 px-6">
+            {/* 3D Orbiting Gold Halo + Crowned M Crest */}
+            <div className="relative flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44">
+              {/* Thin Rotating Luxury Ring */}
+              <div
+                aria-hidden="true"
+                className="mk-intro-ring-orbit absolute inset-0 rounded-full border border-[#D89682]/30"
+                style={{
+                  boxShadow:
+                    '0 0 40px rgba(216, 150, 130,0.16), inset 0 0 24px rgba(216, 150, 130,0.08)',
+                }}
+              >
+                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#fff3c9] shadow-[0_0_12px_#D89682]" />
+              </div>
 
-        {/* Loading Progress Bar */}
-        <div className="w-48 sm:w-56 space-y-2 pt-2">
-          <div className="h-1 w-full bg-white/10 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-[#b38f2b] via-[#d4af37] to-[#f5d77f] rounded-full transition-all duration-200 ease-out"
-              style={{ width: `${Math.min(100, progress)}%` }}
-            />
+              {/* 3D Layered Metallic Crest */}
+              <div
+                className={`${crestAnimClass} relative flex items-center justify-center`}
+                style={{
+                  filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.75))',
+                }}
+              >
+                <div className="scale-110 sm:scale-125">
+                  <BrandLogo
+                    variant="light"
+                    size="xl"
+                    showWordmark={false}
+                    enable3DOverride
+                    shimmerOverride
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* 3D Metallic Gold MINAL KHAN Lettering */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.75, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="text-center space-y-2.5"
+            >
+              <h2 className="mk-gold-3d-wrap font-display text-3xl sm:text-5xl font-bold tracking-[0.34em] pl-[0.34em]">
+                <span aria-hidden="true" className="mk-gold-3d-depth">
+                  MINAL KHAN
+                </span>
+                <span className="mk-gold-3d-face mk-gold-shimmer-text">MINAL KHAN</span>
+              </h2>
+              <p className="text-[10px] sm:text-xs uppercase tracking-[0.36em] text-[#e8dfd0]/70 font-medium">
+                Luxury Lifestyle & Bespoke Gifting
+              </p>
+            </motion.div>
+
+            {/* Subtle Progress Hairline */}
+            <div className="w-44 sm:w-52 h-[1.5px] bg-white/10 overflow-hidden rounded-full mt-1">
+              <motion.div
+                initial={{ scaleX: 0 }}
+                animate={{ scaleX: 1 }}
+                transition={{ duration: configuredDurationSec, ease: 'easeInOut' }}
+                className="w-full h-full origin-left bg-gradient-to-r from-[#9E5B49] via-[#fff3c9] to-[#D89682]"
+              />
+            </div>
+
+            {storeLoading && !forcePreview && (
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#D89682]/75 animate-pulse">
+                Loading collection...
+              </p>
+            )}
           </div>
-          <span className="text-[10px] text-[#fce7eb]/70 font-mono tracking-widest block">
-            PREPARING STORE...
-          </span>
-        </div>
-      </div>
-    </div>
+
+          {/* Skip Intro Button */}
+          <button
+            type="button"
+            onClick={completeIntro}
+            className="absolute bottom-7 right-6 sm:bottom-8 sm:right-8 z-20 px-4 py-2 rounded-full border border-[#D89682]/40 bg-white/[0.04] hover:bg-[#D89682]/15 text-[#F5C7B8] text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+          >
+            {forcePreview ? 'Close Preview' : 'Skip Intro'}
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };

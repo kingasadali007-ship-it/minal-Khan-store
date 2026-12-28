@@ -1,186 +1,206 @@
-import React from 'react';
-import { Heart, ShoppingBag, Phone, Sparkles } from 'lucide-react';
+import React, { useState } from 'react';
+import { motion } from 'motion/react';
+import { Heart, ShoppingBag, Check, Gift } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
-import { useLanguage } from '../context/LanguageContext';
+import { useToast } from './ToastProvider';
 
 interface ProductCardProps {
   product: Product;
-  onSelectProduct?: (product: Product) => void;
-  onInstantWhatsApp?: (product: Product) => void;
+  onSelectProduct: (product: Product) => void;
+  onInstantWhatsApp: (product: Product) => void;
+  variant?: 'dark' | 'light';
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectProduct,
-  onInstantWhatsApp,
+  variant = 'dark',
 }) => {
-  const { addToCart, isInWishlist, toggleWishlist, generateWhatsAppOrderUrl } = useStore();
-  const { isUrdu, t } = useLanguage();
+  const { addToCart, toggleWishlist, isInWishlist } = useStore();
+  const { showToast } = useToast();
+  const [justAdded, setJustAdded] = useState(false);
 
-  const isFavorited = isInWishlist(product.id);
+  const wishlisted = isInWishlist(product.id);
+  const hasSale =
+    typeof product.salePrice === 'number' &&
+    product.salePrice > 0 &&
+    product.salePrice < product.price;
+  const effectivePrice = hasSale ? product.salePrice! : product.price;
+  const discountPct = hasSale
+    ? Math.round(((product.price - product.salePrice!) / product.price) * 100)
+    : 0;
   const isOutOfStock = product.stock <= 0;
-  const isLowStock = product.stock > 0 && product.stock <= 3;
-  const hasDiscount = product.salePrice && product.salePrice < product.price;
+  const isDark = variant === 'dark';
 
-  const handleQuickWhatsApp = (e: React.MouseEvent) => {
+  const handleAdd = (e: React.MouseEvent) => {
     e.stopPropagation();
-    if (onInstantWhatsApp) {
-      onInstantWhatsApp(product);
-    } else {
-      const url = generateWhatsAppOrderUrl({
-        customerName: 'Customer',
-        customerPhone: '',
-        customerAddress: '',
-        singleProduct: { product, quantity: 1 },
-      });
-      window.open(url, '_blank');
-    }
+    if (isOutOfStock) return;
+    addToCart(product, 1);
+    setJustAdded(true);
+    showToast(`Added "${product.name}" to your gift cart`, 'success');
+    window.setTimeout(() => setJustAdded(false), 1400);
   };
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (!isOutOfStock) {
-      addToCart(product, 1);
-    }
-  };
-
-  const handleWishlist = (e: React.MouseEvent) => {
+  const handleWish = (e: React.MouseEvent) => {
     e.stopPropagation();
     toggleWishlist(product.id);
+    showToast(
+      wishlisted ? 'Removed from wishlist' : `Saved "${product.name}" to wishlist`,
+      'info'
+    );
   };
 
   return (
-    <div
-      id={`product-card-${product.id}`}
-      onClick={() => onSelectProduct && onSelectProduct(product)}
-      className="group bg-white rounded-xl overflow-hidden border border-[#e8dfd3] hover:border-[#d4af37] shadow-xs hover:shadow-md transition-all duration-300 flex flex-col cursor-pointer"
+    <motion.article
+      whileHover={{ y: -3 }}
+      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      onClick={() => onSelectProduct(product)}
+      className={`group flex flex-col cursor-pointer transition-colors duration-300 border ${
+        isDark
+          ? 'bg-[#121010] border-[#D89682]/18 hover:border-[#D89682]/60'
+          : 'bg-white border-[#e6dcc8] hover:border-[#D89682]'
+      }`}
     >
-      {/* Product Image Container */}
-      <div className="relative aspect-square w-full bg-[#f6f2eb] overflow-hidden">
+      {/* 4:5 Studio Image Frame */}
+      <div
+        className={`relative aspect-[4/5] w-full overflow-hidden ${
+          isDark ? 'bg-[#181512]' : 'bg-[#f2ece0]'
+        }`}
+      >
         {product.imageUrl ? (
           <img
             src={product.imageUrl}
-            alt={`MINAL KHAN - ${product.name}${product.category ? ` (${product.category})` : ''}`}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+            alt={product.imageAlt?.trim() || product.name}
             loading="lazy"
+            decoding="async"
+            referrerPolicy="no-referrer"
+            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-106"
           />
         ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center text-stone-400 p-4 text-center">
-            <Sparkles className="w-8 h-8 mb-2 text-[#d4af37]" />
-            <span className="text-xs font-medium">MINAL KHAN Luxury Gift</span>
+          <div className="w-full h-full flex items-center justify-center bg-[#141210] text-[#D89682]">
+            <Gift className="w-10 h-10 opacity-60" />
           </div>
         )}
 
-        {/* Top Badges */}
-        <div className="absolute top-2.5 left-2.5 flex flex-col gap-1.5 z-10">
-          {hasDiscount && (
-            <span className="bg-[#c96f86] text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs">
-              SALE
-            </span>
-          )}
-          {product.isFeatured && (
-            <span className="bg-[#4a1525] text-[#fce7eb] text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow-xs flex items-center gap-1 border border-[#d4af37]/40">
-              <Sparkles className="w-3 h-3 text-[#d4af37]" />
-              Signature
-            </span>
-          )}
-        </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/55 via-transparent to-transparent opacity-60 group-hover:opacity-80 transition-opacity duration-300" />
 
-        {/* Wishlist Button */}
+        {/* Single understated text label */}
+        {isOutOfStock ? (
+          <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#0A0A0A]/90 text-[#faf7f2] text-[10px] font-semibold uppercase tracking-[0.16em]">
+            Sold Out
+          </span>
+        ) : hasSale ? (
+          <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#D89682] text-[#0A0A0A] text-[10px] font-bold uppercase tracking-[0.14em] tabular-nums">
+            -{discountPct}%
+          </span>
+        ) : product.badge ? (
+          <span className="absolute top-3 left-3 px-2.5 py-1 bg-[#0A0A0A]/85 text-[#F5C7B8] text-[10px] font-medium uppercase tracking-[0.16em] border border-[#D89682]/30">
+            {product.badge}
+          </span>
+        ) : null}
+
+        {/* Wishlist toggle */}
         <button
-          onClick={handleWishlist}
-          id={`wishlist-btn-${product.id}`}
-          className="absolute top-2.5 right-2.5 p-2 rounded-full bg-white/95 backdrop-blur-xs text-stone-600 hover:text-[#c96f86] shadow-xs transition-colors z-10"
-          title="Save to Wishlist"
-          aria-label="Save to Wishlist"
+          type="button"
+          onClick={handleWish}
+          aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+          className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer ${
+            wishlisted
+              ? 'bg-[#D89682] text-[#0A0A0A]'
+              : 'bg-[#0A0A0A]/65 text-[#faf7f2] border border-white/15 hover:border-[#D89682] hover:text-[#D89682]'
+          }`}
         >
-          <Heart className={`w-4 h-4 ${isFavorited ? 'text-[#c96f86] fill-[#c96f86]' : ''}`} />
+          <Heart className={`w-3.5 h-3.5 ${wishlisted ? 'fill-current' : ''}`} />
         </button>
-
-        {/* Out of Stock Overlay */}
-        {isOutOfStock && (
-          <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-xs flex items-center justify-center p-3">
-            <span className="bg-stone-900 text-white text-xs uppercase font-bold tracking-wider px-3 py-1 rounded-sm border border-stone-600">
-              {t('statusOutOfStock')}
-            </span>
-          </div>
-        )}
       </div>
 
-      {/* Content Body */}
-      <div className="p-4 flex-1 flex flex-col justify-between">
-        <div>
-          {/* Category & Occasion */}
-          <div className="flex items-center gap-2 text-[11px] font-semibold text-[#b0576e] uppercase tracking-wider mb-1">
+      {/* Card Body */}
+      <div className="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
+        <div className="space-y-1.5">
+          <div
+            className={`text-[10px] uppercase tracking-[0.18em] font-medium truncate ${
+              isDark ? 'text-[#D89682]/85' : 'text-[#9E5B49]'
+            }`}
+          >
             <span>{product.category}</span>
-            {product.occasion && (
+            {product.subcategory && (
               <>
-                <span>•</span>
-                <span>{product.occasion}</span>
+                <span className="mx-1.5 opacity-45">·</span>
+                <span className={isDark ? 'text-[#faf7f2]/55' : 'text-stone-500'}>
+                  {product.subcategory}
+                </span>
               </>
             )}
           </div>
-
-          {/* Product Name */}
-          <h3 className="font-semibold text-stone-900 text-sm sm:text-base line-clamp-1 group-hover:text-[#4a1525] transition-colors">
+          <h3
+            className={`font-display text-sm sm:text-[15px] font-semibold leading-snug line-clamp-2 transition-colors ${
+              isDark
+                ? 'text-[#faf7f2] group-hover:text-[#F5C7B8]'
+                : 'text-[#0A0A0A] group-hover:text-[#9E5B49]'
+            }`}
+          >
             {product.name}
           </h3>
-
-          {/* Low Stock Warning */}
-          {isLowStock && (
-            <p className="text-[11px] text-amber-700 font-medium mt-1">
-              {t('statusLowStock', { count: product.stock })}
-            </p>
+          {typeof product.rating === 'number' && product.rating > 0 && (
+            <div className="flex items-center gap-1 pt-0.5 text-[11px] tabular-nums">
+              <span className="text-[#D89682] leading-none">
+                {'★'.repeat(Math.min(5, Math.max(1, Math.round(product.rating))))}
+              </span>
+              <span className={isDark ? 'text-[#e8dfd0]/60' : 'text-stone-500'}>
+                {product.rating.toFixed(1)}
+                {product.reviewCount ? ` (${product.reviewCount})` : ''}
+              </span>
+            </div>
           )}
-
-          {/* Description snippet */}
-          <p className="text-xs text-stone-500 line-clamp-2 mt-1.5 leading-relaxed">
-            {product.description}
-          </p>
         </div>
 
-        {/* Pricing & CTA */}
-        <div className="mt-4 pt-3 border-t border-[#f4d5dc]/60">
-          <div className="flex items-baseline gap-2 mb-3">
-            <span className="text-base sm:text-lg font-bold text-[#4a1525]">
-              Rs. {(product.salePrice ?? product.price).toLocaleString()}
+        <div className="space-y-3">
+          <div className="flex items-baseline gap-2.5 tabular-nums">
+            <span
+              className={`text-sm sm:text-[15px] font-semibold ${
+                isDark ? 'text-[#F5C7B8]' : 'text-[#0A0A0A]'
+              }`}
+            >
+              Rs. {effectivePrice.toLocaleString()}
             </span>
-            {hasDiscount && (
-              <span className="text-xs text-stone-400 line-through">
+            {hasSale && (
+              <span
+                className={`text-xs line-through ${
+                  isDark ? 'text-[#faf7f2]/40' : 'text-stone-400'
+                }`}
+              >
                 Rs. {product.price.toLocaleString()}
               </span>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={handleAddToCart}
-              disabled={isOutOfStock}
-              id={`add-to-cart-${product.id}`}
-              className={`w-full py-2.5 px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
-                isOutOfStock
-                  ? 'bg-stone-100 text-stone-400 cursor-not-allowed'
-                  : 'bg-gradient-to-r from-[#4a1525] to-[#5c1d30] hover:from-[#360f1b] hover:to-[#4a1525] text-[#fce7eb] shadow-xs'
-              }`}
-            >
-              <ShoppingBag className="w-3.5 h-3.5" />
-              <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
-            </button>
-
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                if (onSelectProduct) onSelectProduct(product);
-              }}
-              id={`view-details-${product.id}`}
-              className="w-full py-2.5 px-2 rounded-xl text-xs font-bold bg-[#faf8f5] hover:bg-[#fce7eb]/60 text-[#4a1525] border border-[#f4d5dc] transition-colors flex items-center justify-center gap-1 cursor-pointer"
-            >
-              <span>View Details</span>
-            </button>
-          </div>
+          <button
+            type="button"
+            disabled={isOutOfStock}
+            onClick={handleAdd}
+            className={`w-full py-2.5 px-3 text-[11px] font-bold uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
+              justAdded
+                ? 'bg-[#D89682] text-[#0A0A0A] border border-[#D89682]'
+                : isDark
+                ? 'bg-transparent text-[#F5C7B8] border border-[#D89682]/40 hover:bg-[#D89682] hover:text-[#0A0A0A] hover:border-[#D89682]'
+                : 'bg-[#0A0A0A] text-[#F5C7B8] border border-[#0A0A0A] hover:bg-[#1e1b17]'
+            }`}
+          >
+            {justAdded ? (
+              <>
+                <Check className="w-3.5 h-3.5" />
+                <span>Added</span>
+              </>
+            ) : (
+              <>
+                <ShoppingBag className="w-3.5 h-3.5" />
+                <span>{isOutOfStock ? 'Out of Stock' : 'Add to Cart'}</span>
+              </>
+            )}
+          </button>
         </div>
       </div>
-    </div>
+    </motion.article>
   );
 };

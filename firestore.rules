@@ -1,89 +1,149 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper Functions
+
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Helpers
     function isSignedIn() {
       return request.auth != null;
     }
-    
+
     function isOwner(userId) {
       return isSignedIn() && request.auth.uid == userId;
     }
-    
-    function isAdmin() {
-      return isSignedIn() && (
-        (request.auth.token.email != null && request.auth.token.email.lower() == "kingasadali007@gmail.com") ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+
+    function isVerifiedAdminEmail() {
+      return isSignedIn()
+        && request.auth.token.email != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == "kingasadali007@gmail.com";
     }
 
-    // Products: Anyone can read, catalog management can create/update/delete
+    function isAdmin() {
+      return isVerifiedAdminEmail()
+        || (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOrderCreate(data) {
+      return data.customerName is string && data.customerName.size() > 0 && data.customerName.size() <= 120
+        && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30
+        && data.address is string && data.address.size() > 0 && data.address.size() <= 400
+        && data.city is string && data.city.size() > 0 && data.city.size() <= 80
+        && data.items is list && data.items.size() > 0 && data.items.size() <= 50
+        && data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 5000000
+        && data.orderStatus is string && data.orderStatus in ['Payment Pending', 'New'];
+    }
+
+    // Public catalog collections: anyone can read; only authorized admins can modify
     match /products/{productId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if isAdmin() && isValidId(productId);
     }
 
-    // Categories: Anyone can read, catalog management can create/update/delete
     match /categories/{categoryId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if isAdmin() && isValidId(categoryId);
     }
 
-    // Occasions: Anyone can read, catalog management can create/update/delete
     match /occasions/{occasionId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if isAdmin() && isValidId(occasionId);
     }
 
-    // Gift Boxes: Anyone can read, catalog management can create/update/delete
     match /gift_boxes/{boxId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if isAdmin() && isValidId(boxId);
     }
 
-    // Store Settings (WhatsApp, delivery charges, announcement): Anyone can read, management can modify
+    match /coupons/{couponId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(couponId);
+    }
+
     match /store_settings/{settingId} {
       allow read: if true;
-      allow create, update, delete: if true;
+      allow create, update, delete: if isAdmin() && isValidId(settingId);
     }
 
-    // Orders: Anyone (including guest/WhatsApp orderers) can create and track orders.
-    // Management can read and update all orders.
-    match /orders/{orderId} {
-      allow read, write: if true;
-    }
-
-    // Customer Reviews: Anyone can read approved, anyone can submit, admin can manage
-    match /reviews/{reviewId} {
-      allow read, write: if true;
-    }
-
-    // Blog Posts: Anyone can read, management can create/update/delete
     match /blogs/{blogId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(blogId);
     }
 
-    // FAQs: Anyone can read, management can create/update/delete
     match /faqs/{faqId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(faqId);
     }
 
-    // User profiles & wishlist: Owner can read/write, Admin can read
+    // Customer Reviews: public read of approved items (or admin), authenticated/guest submission as unapproved only
+    match /reviews/{reviewId} {
+      allow read: if resource.data.isApproved == true || isAdmin();
+      allow create: if isValidId(reviewId)
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() <= 100
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() <= 1500
+        && request.resource.data.rating is number
+        && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+        && (isAdmin() || request.resource.data.isApproved == false);
+      allow update, delete: if isAdmin();
+    }
+
+    // Orders: PII protected — only owning signed-in user or admin can read/list; anyone can submit validated new order
+    match /orders/{orderId} {
+      allow get: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+      allow create: if isValidId(orderId) && isValidOrderCreate(request.resource.data);
+      allow update, delete: if isAdmin();
+    }
+
+    // User profiles: owner can read/write non-role fields; admin has full read/write
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
-      allow write: if isOwner(userId) || isAdmin();
+      allow create: if isOwner(userId)
+        && (!('role' in request.resource.data) || request.resource.data.role == 'customer');
+      allow update: if isAdmin() || (
+        isOwner(userId)
+        && request.resource.data.role == resource.data.role
+      );
+      allow delete: if isAdmin();
     }
 
-    // Admins list
+    // Admins allowlist: only signed-in users can read own doc, only admins can mutate
     match /admins/{adminId} {
-      allow read: if isSignedIn();
+      allow read: if isOwner(adminId) || isAdmin();
       allow write: if isAdmin();
     }
 
-    // Connection test document
-    match /test/{docId} {
-      allow read, write: if true;
+    // Newsletter subscribers: PII isolated — anyone can subscribe with valid email; only admins can read/list/delete
+    match /newsletter_subscribers/{subId} {
+      allow create: if isValidId(subId)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() >= 5
+        && request.resource.data.email.size() <= 160
+        && request.resource.data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && request.resource.data.subscribedAt is string;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Six Paid Advertising Boxes (public display only — no financial or contact data)
+    match /paid_ad_slots/{slotId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(slotId)
+        && slotId.matches('^slot_[1-6]$');
+    }
+
+    // Advertiser payment & financial records — strictly admin-only
+    match /paid_ad_records/{recordId} {
+      allow read, create, update, delete: if isAdmin() && isValidId(recordId);
     }
   }
 }

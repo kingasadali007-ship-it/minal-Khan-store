@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import {
   User,
   onAuthStateChanged,
@@ -15,11 +15,31 @@ import { auth, db } from '../firebase/config';
 import { UserProfile } from '../types';
 import { firestoreTracker } from '../utils/firestoreDebug';
 
+interface AdminAuthStatus {
+  isConfigured: boolean;
+  envManaged: boolean;
+  sessionValid: boolean;
+}
+
 interface AuthContextType {
   user: User | null;
   userProfile: UserProfile | null;
   loading: boolean;
   isAdmin: boolean;
+  isFirebaseAdmin: boolean;
+  adminPinVerified: boolean;
+  adminAuthToken: string | null;
+  adminAuthStatus: AdminAuthStatus | null;
+  refreshAdminAuthStatus: () => Promise<AdminAuthStatus | null>;
+  setupAdminCredentials: (password: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
+  loginAdminCredentials: (password: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
+  changeAdminCredentials: (
+    currentPassword: string,
+    currentPin: string,
+    newPassword: string,
+    newPin: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  exitAdminKeyMode: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
@@ -29,27 +49,32 @@ interface AuthContextType {
   signOutUser: () => Promise<void>;
   updateCustomerProfile: (data: Partial<UserProfile>) => Promise<void>;
   updateProfileData: (data: Partial<UserProfile>) => Promise<void>;
-  enterAdminModeWithKey: (key: string) => boolean;
-  setAdminSessionKey: (key: string) => boolean;
-  exitAdminKeyMode: () => void;
-  adminKeyActive: boolean;
-  adminSessionKey: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 const ADMIN_EMAIL = 'kingasadali007@gmail.com';
-const ADMIN_MASTER_PASSCODE = 'minalkhan786';
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
-  const [adminKeyActive, setAdminKeyActive] = useState<boolean>(() => {
-    return localStorage.getItem('minal_admin_key_session') === 'true';
-  });
+
+  // Admin Password + separate PIN session token kept strictly in React memory (never localStorage)
+  const [adminAuthToken, setAdminAuthToken] = useState<string | null>(null);
+  const [adminPinVerified, setAdminPinVerified] = useState<boolean>(false);
+  const [adminAuthStatus, setAdminAuthStatus] = useState<AdminAuthStatus | null>(null);
 
   const fetchingUidRef = React.useRef<string | null>(null);
+
+  // Purge any legacy client-side admin bypass flag from older builds
+  useEffect(() => {
+    try {
+      localStorage.removeItem('minal_admin_key_session');
+    } catch {
+      // ignore
+    }
+  }, []);
 
   const fetchUserProfile = async (firebaseUser: User) => {
     if (fetchingUidRef.current === firebaseUser.uid && userProfile?.id === firebaseUser.uid) {
@@ -73,7 +98,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           name: firebaseUser.displayName || 'Customer',
           email: firebaseUser.email || '',
           phone: firebaseUser.phoneNumber || '',
-          role: firebaseUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'customer',
+          role: 'customer',
           createdAt: new Date().toISOString(),
           wishlist: [],
         };
@@ -95,9 +120,113 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       }
       setLoading(false);
     });
-
     return () => unsubscribe();
   }, []);
+
+  const refreshAdminAuthStatus = useCallback(async (): Promise<AdminAuthStatus | null> => {
+    try {
+      const res = await fetch('/api/admin/auth/status', {
+        headers: adminAuthToken ? { Authorization: `Bearer ${adminAuthToken}` } : {},
+      });
+      if (!res.ok) return null;
+      const data = (await res.json()) as AdminAuthStatus;
+      setAdminAuthStatus(data);
+      if (!data.sessionValid && adminPinVerified) {
+        setAdminPinVerified(false);
+        setAdminAuthToken(null);
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  }, [adminAuthToken, adminPinVerified]);
+
+  const setupAdminCredentials = async (password: string, pin: string) => {
+    try {
+      const res = await fetch('/api/admin/auth/setup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Could not save admin credentials.' };
+      }
+      setAdminAuthToken(data.token);
+      setAdminPinVerified(true);
+      setAdminAuthStatus({ isConfigured: true, envManaged: false, sessionValid: true });
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to connect to authentication server.' };
+    }
+  };
+
+  const loginAdminCredentials = async (password: string, pin: string) => {
+    try {
+      const res = await fetch('/api/admin/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ password, pin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Invalid password or PIN.' };
+      }
+      setAdminAuthToken(data.token);
+      setAdminPinVerified(true);
+      setAdminAuthStatus((prev) => ({
+        isConfigured: true,
+        envManaged: prev?.envManaged ?? false,
+        sessionValid: true,
+      }));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to connect to authentication server.' };
+    }
+  };
+
+  const changeAdminCredentials = async (
+    currentPassword: string,
+    currentPin: string,
+    newPassword: string,
+    newPin: string
+  ) => {
+    if (!adminAuthToken) {
+      return { ok: false, error: 'Admin PIN session is not active.' };
+    }
+    try {
+      const res = await fetch('/api/admin/auth/change-credentials', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${adminAuthToken}`,
+        },
+        body: JSON.stringify({ currentPassword, currentPin, newPassword, newPin }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        return { ok: false, error: data.error || 'Failed to update credentials.' };
+      }
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Unable to reach authentication server.' };
+    }
+  };
+
+  const exitAdminKeyMode = async () => {
+    if (adminAuthToken) {
+      try {
+        await fetch('/api/admin/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminAuthToken}` },
+        });
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+    setAdminAuthToken(null);
+    setAdminPinVerified(false);
+  };
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
@@ -123,7 +252,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         id: res.user.uid,
         name,
         email,
-        role: email.toLowerCase() === ADMIN_EMAIL.toLowerCase() ? 'admin' : 'customer',
+        role: 'customer',
         createdAt: new Date().toISOString(),
         wishlist: [],
       };
@@ -137,37 +266,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = async () => {
+    await exitAdminKeyMode();
     await signOut(auth);
-    setAdminKeyActive(false);
-    localStorage.removeItem('minal_admin_key_session');
     setUserProfile(null);
   };
 
   const updateCustomerProfile = async (data: Partial<UserProfile>) => {
     if (!user) return;
+    // Prevent self-assigning admin role via client profile updates
+    const { role: _ignoredRole, ...safeUpdates } = data;
     const userDocRef = doc(db, 'users', user.uid);
-    await setDoc(userDocRef, data, { merge: true });
-    setUserProfile((prev) => (prev ? { ...prev, ...data } : null));
+    await setDoc(userDocRef, safeUpdates, { merge: true });
+    setUserProfile((prev) => (prev ? { ...prev, ...safeUpdates } : null));
   };
 
-  const enterAdminModeWithKey = (key: string): boolean => {
-    if (key.trim() === ADMIN_MASTER_PASSCODE) {
-      setAdminKeyActive(true);
-      localStorage.setItem('minal_admin_key_session', 'true');
-      return true;
-    }
-    return false;
-  };
+  const isFirebaseAdmin =
+    user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase() || userProfile?.role === 'admin';
 
-  const exitAdminKeyMode = () => {
-    setAdminKeyActive(false);
-    localStorage.removeItem('minal_admin_key_session');
-  };
-
-  const isAdmin =
-    adminKeyActive ||
-    (user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()) ||
-    userProfile?.role === 'admin';
+  // Full admin access requires verified Admin Password + separate PIN session
+  const isAdmin = adminPinVerified || isFirebaseAdmin;
 
   return (
     <AuthContext.Provider
@@ -176,6 +293,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         userProfile,
         loading,
         isAdmin,
+        isFirebaseAdmin,
+        adminPinVerified,
+        adminAuthToken,
+        adminAuthStatus,
+        refreshAdminAuthStatus,
+        setupAdminCredentials,
+        loginAdminCredentials,
+        changeAdminCredentials,
+        exitAdminKeyMode,
         signInWithGoogle,
         loginWithEmail,
         signInWithEmail: loginWithEmail,
@@ -185,11 +311,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         signOutUser: logout,
         updateCustomerProfile,
         updateProfileData: updateCustomerProfile,
-        enterAdminModeWithKey,
-        setAdminSessionKey: enterAdminModeWithKey,
-        exitAdminKeyMode,
-        adminKeyActive,
-        adminSessionKey: adminKeyActive,
       }}
     >
       {children}

@@ -1,169 +1,145 @@
 import React from 'react';
-import { Phone, Mail, MapPin, Gift, Heart, Shield, Truck, Sparkles } from 'lucide-react';
-import { useLanguage } from '../context/LanguageContext';
+import { MessageCircle, ArrowUpRight, MapPin, ShieldCheck, Truck } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
+import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
   setCurrentView: (view: string) => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
-  const { isUrdu, t } = useLanguage();
   const { storeSettings } = useStore();
-
-  const handleNav = (view: string) => {
-    setCurrentView(view);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
-
-  const cleanWhatsApp = storeSettings.whatsappNumber.replace(/[^0-9]/g, '');
+  const cleanPhone = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
+  const waHref = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+    storeSettings.whatsappHelpMessage || 'Hello MINAL KHAN! I need assistance with my gift order.'
+  )}`;
 
   return (
-    <footer className="bg-[#280a13] text-[#fce7eb]/90 pt-16 pb-12 border-t border-[#3d111e]">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10 pb-12 border-b border-[#3d111e]">
-          {/* Brand Column */}
+    <footer className="bg-[#0A0A0A] text-[#faf7f2] border-t border-[#D89682]/25">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
+          {/* Brand */}
           <div className="space-y-4">
-            <div className="cursor-pointer" onClick={() => handleNav('home')}>
-              <span className="font-display text-2xl tracking-[0.2em] font-extrabold text-[#faf6ee]">
-                {storeSettings.storeName || 'MINAL KHAN'}
-              </span>
-              <p className="text-xs uppercase tracking-widest text-[#d4af37] font-semibold mt-1">
-                {storeSettings.tagline || 'PREMIUM GIFTS & CUSTOMIZED GIFT BOXES'}
-              </p>
-            </div>
-            <p className="text-sm text-[#fce7eb]/80 leading-relaxed">
-              MINAL KHAN is a premium online gift store in Pakistan offering luxury perfumes, watches, leather wallets, artisan chocolates, personalized gifts, and bespoke customized gift boxes nationwide.
+            <button
+              type="button"
+              onClick={() => setCurrentView('home')}
+              className="cursor-pointer"
+            >
+              <BrandLogo variant="light" size="md" showWordmark showTagline />
+            </button>
+            <p className="text-xs sm:text-[13px] text-[#faf7f2]/65 leading-relaxed max-w-xs">
+              Luxury gifts, curated fragrances, timepieces, leather goods, and bespoke keepsake boxes delivered across Pakistan with care.
             </p>
-            <div className="pt-2">
-              <a
-                href={`https://wa.me/${cleanWhatsApp}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 bg-[#25D366] text-white px-4 py-2.5 rounded-full text-xs font-bold hover:bg-[#20ba59] transition-colors shadow-sm"
-              >
-                <Phone className="w-4 h-4" />
-                <span>Concierge Support on WhatsApp</span>
-              </a>
+            <div className="flex items-center gap-4 text-[11px] text-[#D89682]/85 pt-1">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5" />
+                Verified Orders
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <Truck className="w-3.5 h-3.5" />
+                100+ Cities
+              </span>
             </div>
           </div>
 
-          {/* Quick Links */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#d4af37]">Shop Collections</h4>
-            <ul className="space-y-2 text-sm text-[#fce7eb]/80">
+          {/* Explore */}
+          <div className="space-y-4">
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
+              Collections
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#faf7f2]/75">
+              {[
+                { label: 'Shop All Gifts', view: 'shop' },
+                { label: 'Categories', view: 'categories' },
+                { label: 'Occasions', view: 'occasions' },
+                { label: 'Build Your Own Box', view: 'box-builder' },
+                { label: 'Gifting Journal', view: 'blogs' },
+              ].map((link) => (
+                <li key={link.view}>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView(link.view)}
+                    className="hover:text-[#D89682] transition-colors cursor-pointer"
+                  >
+                    {link.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {/* Information */}
+          <div className="space-y-4">
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
+              Information
+            </h4>
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#faf7f2]/75">
+              {[
+                { label: 'About MINAL KHAN', view: 'about' },
+                { label: 'Shipping & Delivery', view: 'shipping' },
+                { label: 'FAQs', view: 'faq' },
+                { label: 'Contact & Support', view: 'contact' },
+                { label: 'Privacy Policy', view: 'privacy' },
+                { label: 'Terms & Conditions', view: 'terms' },
+              ].map((link) => (
+                <li key={link.view}>
+                  <button
+                    type="button"
+                    onClick={() => setCurrentView(link.view)}
+                    className="hover:text-[#D89682] transition-colors cursor-pointer"
+                  >
+                    {link.label}
+                  </button>
+                </li>
+              ))}
               <li>
-                <button onClick={() => handleNav('shop')} className="hover:text-white transition-colors cursor-pointer">
-                  All Gifts & Hampers
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('categories')} className="hover:text-white transition-colors cursor-pointer">
-                  Shop by Category
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('occasions')} className="hover:text-white transition-colors cursor-pointer">
-                  Shop by Occasion
-                </button>
-              </li>
-              <li>
-                <button
-                  onClick={() => handleNav('box-builder')}
-                  className="hover:text-[#d4af37] font-semibold transition-colors flex items-center gap-1 text-[#faf6ee] cursor-pointer"
+                <a
+                  href={`https://wa.me/${cleanPhone}?text=${encodeURIComponent(
+                    'Hello MINAL KHAN! I would like to enquire about my order status.'
+                  )}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="hover:text-[#D89682] transition-colors inline-flex items-center gap-1"
                 >
-                  <Gift className="w-3.5 h-3.5 text-[#d4af37]" />
-                  <span>Build Custom Box</span>
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('track-order')} className="hover:text-[#d4af37] transition-colors font-medium cursor-pointer">
-                  Track Your Order
-                </button>
+                  <span>Order Enquiry (WhatsApp)</span>
+                  <ArrowUpRight className="w-3 h-3 opacity-70" />
+                </a>
               </li>
             </ul>
           </div>
 
-          {/* Customer Care & Policies */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#d4af37]">Customer Care</h4>
-            <ul className="space-y-2 text-sm text-[#fce7eb]/80">
-              <li>
-                <button onClick={() => handleNav('shipping')} className="hover:text-white transition-colors cursor-pointer">
-                  Shipping & Delivery
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('faq')} className="hover:text-white transition-colors cursor-pointer">
-                  Frequently Asked Questions
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('blogs')} className="hover:text-white transition-colors cursor-pointer">
-                  Gifting Journal & Blog
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('about')} className="hover:text-white transition-colors cursor-pointer">
-                  About MINAL KHAN
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('contact')} className="hover:text-white transition-colors cursor-pointer">
-                  Contact & Atelier
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('privacy')} className="hover:text-white transition-colors cursor-pointer">
-                  Privacy Policy
-                </button>
-              </li>
-              <li>
-                <button onClick={() => handleNav('terms')} className="hover:text-white transition-colors cursor-pointer">
-                  Terms of Service
-                </button>
-              </li>
-            </ul>
-          </div>
+          {/* WhatsApp-Only Support */}
+          <div className="space-y-4">
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
+              WhatsApp Concierge
+            </h4>
+            <p className="text-xs text-[#faf7f2]/65 leading-relaxed">
+              Customer support and order status enquiries are handled exclusively via our official WhatsApp line.
+            </p>
 
-          {/* Concierge & Nationwide Delivery */}
-          <div className="space-y-3">
-            <h4 className="text-sm font-bold uppercase tracking-wider text-[#d4af37]">Nationwide Pakistan</h4>
-            <div className="space-y-2 text-xs text-[#fce7eb]/80">
-              <div className="flex items-start gap-2">
-                <Truck className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
-                <span>Fast Courier across Karachi, Lahore, Islamabad, Rawalpindi, and 100+ cities.</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <Shield className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
-                <span>100% Verified Advance Bank Transfer for prioritized dispatch.</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Phone className="w-4 h-4 text-[#d4af37] shrink-0" />
-                <span>+{storeSettings.whatsappNumber}</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Mail className="w-4 h-4 text-[#d4af37] shrink-0" />
-                <span>{storeSettings.contactEmail || 'orders@minalkhan.pk'}</span>
-              </div>
-              <div className="flex items-start gap-2">
-                <MapPin className="w-4 h-4 text-[#d4af37] shrink-0 mt-0.5" />
-                <span>{storeSettings.address || 'Pakistan'}</span>
-              </div>
-            </div>
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-gold-shimmer inline-flex items-center gap-2 px-5 py-3 rounded-lg text-xs font-bold uppercase tracking-[0.14em]"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Chat on WhatsApp</span>
+              <ArrowUpRight className="w-3.5 h-3.5" />
+            </a>
+
+            {storeSettings.address && (
+              <p className="flex items-start gap-2 text-[11px] text-[#faf7f2]/55 pt-1">
+                <MapPin className="w-3.5 h-3.5 text-[#D89682] shrink-0 mt-0.5" />
+                <span>{storeSettings.address}</span>
+              </p>
+            )}
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#fce7eb]/60">
-          <p>© {new Date().getFullYear()} {storeSettings.storeName || 'MINAL KHAN'}. All Rights Reserved. Crafted with care in Pakistan.</p>
-          <div className="flex items-center gap-4">
-            <span className="flex items-center gap-1 text-[#d4af37]">
-              <Sparkles className="w-3.5 h-3.5" /> Currency: Pakistani Rupee (PKR - Rs.)
-            </span>
-            <span>•</span>
-            <span>Luxury Packaging Guarantee</span>
-          </div>
+        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#faf7f2]/50">
+          <p>© {new Date().getFullYear()} MINAL KHAN. All rights reserved.</p>
+          <p>English Storefront · Pakistan Nationwide Delivery · WhatsApp-Only Support</p>
         </div>
       </div>
     </footer>

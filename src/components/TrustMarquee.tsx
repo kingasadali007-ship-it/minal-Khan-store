@@ -1,76 +1,49 @@
 import React from 'react';
-import { Sparkles, ShieldCheck, Gift, Truck, Phone, CheckCircle2 } from 'lucide-react';
+import { Sparkles, ShieldCheck, Gift, Truck, Phone } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { INITIAL_TRUST_ITEMS } from '../utils/seedData';
-import { TrustItem } from '../types';
+
+const ICON_MAP: Record<string, React.ComponentType<{ className?: string }>> = {
+  Sparkles,
+  ShieldCheck,
+  Gift,
+  Truck,
+  Phone,
+};
 
 export const TrustMarquee: React.FC = () => {
   const { storeSettings } = useStore();
+  const items =
+    storeSettings.trustItems && storeSettings.trustItems.length > 0
+      ? storeSettings.trustItems.filter((i) => i.isActive)
+      : INITIAL_TRUST_ITEMS;
 
-  const trustItems: TrustItem[] = (storeSettings.trustItems && storeSettings.trustItems.length > 0)
-    ? storeSettings.trustItems.filter((t) => t.isActive)
-    : INITIAL_TRUST_ITEMS.filter((t) => t.isActive);
+  if (items.length === 0) return null;
 
-  const getIcon = (iconName?: string) => {
-    switch (iconName) {
-      case 'Sparkles':
-        return <Sparkles className="w-4 h-4 text-[#d4af37]" />;
-      case 'ShieldCheck':
-        return <ShieldCheck className="w-4 h-4 text-[#d4af37]" />;
-      case 'Gift':
-        return <Gift className="w-4 h-4 text-[#d4af37]" />;
-      case 'Truck':
-        return <Truck className="w-4 h-4 text-[#d4af37]" />;
-      case 'Phone':
-        return <Phone className="w-4 h-4 text-[#d4af37]" />;
-      default:
-        return <CheckCircle2 className="w-4 h-4 text-[#d4af37]" />;
-    }
-  };
+  const loopItems = [...items, ...items];
 
   return (
-    <div
-      id="trust-offer-marquee"
-      className="bg-[#360f1b] text-[#fce7eb] py-3.5 border-y border-[#d4af37]/35 overflow-hidden select-none shadow-xs"
-    >
-      <div className="max-w-7xl mx-auto px-4">
-        {/* Desktop Grid Layout */}
-        <div className="hidden md:grid grid-cols-5 gap-4 divide-x divide-white/10 text-center">
-          {trustItems.map((item) => (
-            <div key={item.id} className="flex flex-col items-center justify-center px-2 space-y-1">
-              <div className="flex items-center gap-1.5">
-                {getIcon(item.icon)}
-                <span className="font-bold text-xs tracking-wider uppercase text-[#faf6ee]">
+    <div className="bg-[#141210] border-y border-[#D89682]/20 py-3.5 overflow-hidden select-none">
+      <div className="animate-mk-marquee items-center gap-10 pr-10">
+        {loopItems.map((item, idx) => {
+          const IconComp = (item.icon && ICON_MAP[item.icon]) || Sparkles;
+          return (
+            <div key={`${item.id}-${idx}`} className="flex items-center gap-3 shrink-0">
+              <IconComp className="w-4 h-4 text-[#D89682]" />
+              <div className="flex items-center gap-2 text-xs">
+                <span className="font-semibold tracking-[0.08em] uppercase text-[#faf7f2]">
                   {item.title}
                 </span>
-              </div>
-              {item.subtitle && (
-                <span className="text-[11px] text-[#fce7eb]/80 font-light leading-tight">
-                  {item.subtitle}
-                </span>
-              )}
-            </div>
-          ))}
-        </div>
-
-        {/* Mobile Horizontal Scrolling Strip */}
-        <div className="md:hidden flex items-center justify-between overflow-x-auto no-scrollbar gap-6 px-1">
-          {trustItems.map((item) => (
-            <div key={item.id} className="flex items-center gap-2 shrink-0">
-              {getIcon(item.icon)}
-              <div className="text-left">
-                <p className="font-bold text-[11px] tracking-wider uppercase text-[#faf6ee] whitespace-nowrap">
-                  {item.title}
-                </p>
                 {item.subtitle && (
-                  <p className="text-[10px] text-[#fce7eb]/80 font-light whitespace-nowrap">
-                    {item.subtitle}
-                  </p>
+                  <>
+                    <span className="text-[#D89682]/50">·</span>
+                    <span className="text-[#faf7f2]/60 font-light">{item.subtitle}</span>
+                  </>
                 )}
               </div>
             </div>
-          ))}
-        </div>
+          );
+        })}
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
+import { AnimatePresence, motion } from 'motion/react';
+import { X, ArrowRight } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { INITIAL_ANNOUNCEMENTS } from '../utils/seedData';
 
@@ -9,81 +10,60 @@ interface AnnouncementBarProps {
 
 export const AnnouncementBar: React.FC<AnnouncementBarProps> = ({ onNavigate }) => {
   const { storeSettings } = useStore();
-  
-  const announcements = (storeSettings.announcements && storeSettings.announcements.length > 0)
-    ? storeSettings.announcements.filter((a) => a.isActive)
-    : INITIAL_ANNOUNCEMENTS.filter((a) => a.isActive);
+  const [dismissed, setDismissed] = useState(false);
 
-  // Fallback if announcements empty but single announcement string exists
-  const items = announcements.length > 0
-    ? announcements
-    : storeSettings.announcement
-    ? [{ id: 'single', text: storeSettings.announcement, link: '/shop', isActive: true }]
-    : INITIAL_ANNOUNCEMENTS;
+  const items =
+    storeSettings.announcements && storeSettings.announcements.length > 0
+      ? storeSettings.announcements.filter((a) => a.isActive)
+      : INITIAL_ANNOUNCEMENTS.filter((a) => a.isActive);
 
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const animationsEnabled = storeSettings.animationSettings?.enabled !== false;
 
   useEffect(() => {
-    if (items.length <= 1) return;
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % items.length);
+    if (items.length <= 1 || !animationsEnabled) return;
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % items.length);
     }, 4500);
-    return () => clearInterval(interval);
-  }, [items.length]);
+    return () => window.clearInterval(timer);
+  }, [items.length, animationsEnabled]);
 
-  if (items.length === 0) return null;
+  if (dismissed || items.length === 0) return null;
 
-  const currentItem = items[currentIndex] || items[0];
-
-  const handleClick = () => {
-    if (!currentItem.link) return;
-    if (onNavigate) {
-      const cleanPath = currentItem.link.replace(/^\//, '') || 'home';
-      onNavigate(cleanPath);
-    }
-  };
+  const current = items[activeIndex % items.length];
 
   return (
-    <div
-      id="top-announcement-bar"
-      className="bg-[#280a13] text-[#fce7eb] border-b border-[#d4af37]/30 text-[11px] sm:text-xs font-medium py-2 px-3 sm:px-6 relative z-40 select-none"
-    >
-      <div className="max-w-7xl mx-auto flex items-center justify-between">
-        {/* Previous Button (if multiple) */}
-        {items.length > 1 ? (
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev - 1 + items.length) % items.length)}
-            className="p-1 text-[#fce7eb]/70 hover:text-[#d4af37] transition-colors shrink-0"
-            aria-label="Previous announcement"
+    <div className="relative bg-[#0A0A0A] text-[#F5C7B8] border-b border-[#D89682]/25 px-8 py-2 text-[11px] sm:text-xs">
+      <div className="max-w-7xl mx-auto flex items-center justify-center min-h-[20px]">
+        <AnimatePresence mode="wait">
+          <motion.button
+            key={current.id}
+            type="button"
+            initial={animationsEnabled ? { opacity: 0, y: 6 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            exit={animationsEnabled ? { opacity: 0, y: -6 } : undefined}
+            transition={{ duration: 0.28 }}
+            onClick={() => {
+              if (current.link && onNavigate) {
+                onNavigate(current.link);
+              }
+            }}
+            className="inline-flex items-center gap-2 tracking-[0.08em] font-medium hover:text-[#D89682] transition-colors cursor-pointer text-center"
           >
-            <ChevronLeft className="w-3.5 h-3.5" />
-          </button>
-        ) : (
-          <div className="w-4" />
-        )}
-
-        {/* Center Text with subtle animation */}
-        <div
-          onClick={handleClick}
-          className={`flex-1 text-center truncate px-2 cursor-pointer transition-opacity duration-300 hover:text-[#faf6ee] flex items-center justify-center gap-1.5`}
-        >
-          <Sparkles className="w-3 h-3 text-[#d4af37] shrink-0" />
-          <span className="truncate tracking-wide">{currentItem.text}</span>
-        </div>
-
-        {/* Next Button (if multiple) */}
-        {items.length > 1 ? (
-          <button
-            onClick={() => setCurrentIndex((prev) => (prev + 1) % items.length)}
-            className="p-1 text-[#fce7eb]/70 hover:text-[#d4af37] transition-colors shrink-0"
-            aria-label="Next announcement"
-          >
-            <ChevronRight className="w-3.5 h-3.5" />
-          </button>
-        ) : (
-          <div className="w-4" />
-        )}
+            <span className="truncate max-w-[82vw]">{current.text}</span>
+            {current.link && <ArrowRight className="w-3 h-3 text-[#D89682] shrink-0 hidden sm:inline" />}
+          </motion.button>
+        </AnimatePresence>
       </div>
+
+      <button
+        type="button"
+        onClick={() => setDismissed(true)}
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-[#F5C7B8]/60 hover:text-[#D89682] transition-colors p-1 cursor-pointer"
+        aria-label="Close announcement"
+      >
+        <X className="w-3.5 h-3.5" />
+      </button>
     </div>
   );
 };

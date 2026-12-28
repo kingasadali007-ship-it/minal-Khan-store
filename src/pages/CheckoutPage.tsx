@@ -1,807 +1,829 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   ShieldCheck,
-  CreditCard,
-  Building2,
+  Landmark,
+  Smartphone,
+  Upload,
+  CheckCircle2,
+  MessageCircle,
+  AlertCircle,
   Copy,
   Check,
-  Upload,
-  ArrowLeft,
   ArrowRight,
-  ShoppingBag,
-  Truck,
-  CheckCircle2,
-  AlertCircle,
-  FileText,
+  Lock,
   Clock,
-  ExternalLink,
+  X,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useAuth } from '../context/AuthContext';
-import { OrderItemSummary, PaymentStatus, OrderStatus } from '../types';
+import { useToast } from '../components/ToastProvider';
+import { OrderItemSummary, SimplePaymentSettings } from '../types';
+import { DEFAULT_SIMPLE_PAYMENTS } from '../utils/seedData';
 import { processAndCompressImage } from '../utils/imageUtils';
 
 interface CheckoutPageProps {
   setCurrentView: (view: string) => void;
 }
 
+type PaymentOption = 'easypaisa' | 'jazzcash' | 'bank_transfer';
+
 export const CheckoutPage: React.FC<CheckoutPageProps> = ({ setCurrentView }) => {
   const {
     cart,
-    clearCart,
     cartSubtotal,
     cartDeliveryFee,
-    cartTotal,
-    storeSettings,
+    clearCart,
     submitOrder,
+    storeSettings,
+    validateCoupon,
   } = useStore();
   const { user, userProfile } = useAuth();
+  const { showToast } = useToast();
 
-  // Multi-step: 1 = Review Order, 2 = Customer Details, 3 = Advance Bank Transfer & Receipt, 4 = Order Placed
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  // Merge simple payment settings safely with legacy bankDetails fallback
+  const simplePayments: SimplePaymentSettings = useMemo(() => {
+    const sp = storeSettings.simplePayments;
+    const legacyBank = storeSettings.bankDetails;
+    return {
+      easypaisa: {
+        ...DEFAULT_SIMPLE_PAYMENTS.easypaisa,
+        ...(sp?.easypaisa || {}),
+      },
+      jazzcash: {
+        ...DEFAULT_SIMPLE_PAYMENTS.jazzcash,
+        ...(sp?.jazzcash || {}),
+      },
+      bankTransfer: {
+        ...DEFAULT_SIMPLE_PAYMENTS.bankTransfer,
+        bankName: sp?.bankTransfer?.bankName ?? legacyBank?.bankName ?? '',
+        accountTitle: sp?.bankTransfer?.accountTitle ?? legacyBank?.accountTitle ?? 'MINAL KHAN',
+        accountNumber: sp?.bankTransfer?.accountNumber ?? legacyBank?.accountNumber ?? '',
+        iban: sp?.bankTransfer?.iban ?? legacyBank?.iban ?? '',
+        instructions:
+          sp?.bankTransfer?.instructions ??
+          legacyBank?.instructions ??
+          DEFAULT_SIMPLE_PAYMENTS.bankTransfer.instructions,
+        enabled: sp?.bankTransfer?.enabled ?? legacyBank?.isActive !== false,
+      },
+      receiptRequired:
+        sp?.receiptRequired ?? legacyBank?.receiptRequired ?? DEFAULT_SIMPLE_PAYMENTS.receiptRequired,
+    };
+  }, [storeSettings.simplePayments, storeSettings.bankDetails]);
 
-  // Form Fields
-  const [customerName, setCustomerName] = useState(userProfile?.name || '');
-  const [customerPhone, setCustomerPhone] = useState(userProfile?.phone || '');
-  const [whatsappNumber, setWhatsappNumber] = useState(userProfile?.phone || '');
-  const [customerEmail, setCustomerEmail] = useState(user?.email || userProfile?.email || '');
-  const [city, setCity] = useState(userProfile?.city || 'Lahore');
-  const [address, setAddress] = useState(userProfile?.address || '');
-  const [instructions, setInstructions] = useState('');
+  const enabledMethods: PaymentOption[] = useMemo(() => {
+    const list: PaymentOption[] = [];
+    if (simplePayments.easypaisa.enabled) list.push('easypaisa');
+    if (simplePayments.jazzcash.enabled) list.push('jazzcash');
+    if (simplePayments.bankTransfer.enabled) list.push('bank_transfer');
+    return list;
+  }, [simplePayments]);
 
-  // Payment receipt
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>(
+    () => enabledMethods[0] || 'easypaisa'
+  );
+  const [submitting, setSubmitting] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [orderComplete, setOrderComplete] = useState<{
+    orderNumber: string;
+    total: number;
+    methodLabel: string;
+    hasReceipt: boolean;
+  } | null>(null);
   const [receiptDataUrl, setReceiptDataUrl] = useState<string>('');
   const [receiptFileName, setReceiptFileName] = useState<string>('');
-  const [receiptError, setReceiptError] = useState<string>('');
-  const [isProcessingReceipt, setIsProcessingReceipt] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Copy feedback states
-  const [copiedField, setCopiedField] = useState<string | null>(null);
+  useEffect(() => {
+    if (enabledMethods.length > 0 && !enabledMethods.includes(paymentOption)) {
+      setPaymentOption(enabledMethods[0]);
+    }
+  }, [enabledMethods, paymentOption]);
 
-  // Submission
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [placedOrder, setPlacedOrder] = useState<{
-    orderNumber: string;
-    totalAmount: number;
-  } | null>(null);
+  const [form, setForm] = useState({
+    customerName: userProfile?.name || user?.displayName || '',
+    customerPhone: userProfile?.phone || '',
+    whatsappNumber: userProfile?.phone || '',
+    customerEmail: userProfile?.email || user?.email || '',
+    city: userProfile?.city || 'Lahore',
+    address: userProfile?.address || '',
+    deliveryInstructions: '',
+  });
 
-  const bankDetails = storeSettings.bankDetails || {
-    bankName: 'Meezan Bank Ltd',
-    accountTitle: 'MINAL KHAN GIFT STORE',
-    accountNumber: '0102030405060708',
-    iban: 'PK00MEZN0001020304050607',
-    branch: 'Gulberg Main Boulevard Branch, Lahore',
-    instructions: 'Please transfer the exact total amount to our bank account. Take a screenshot or photo of the payment confirmation and upload it below.',
-    qrImageUrl: '',
-    receiptRequired: true,
-    isActive: true,
+  const appliedCode = (() => {
+    try {
+      return sessionStorage.getItem('mk_applied_coupon') || '';
+    } catch {
+      return '';
+    }
+  })();
+
+  const couponCheck = appliedCode ? validateCoupon(appliedCode, cartSubtotal) : null;
+  const discountAmount = couponCheck?.valid ? couponCheck.discount : 0;
+  const payableTotal = Math.max(0, cartSubtotal - discountAmount) + cartDeliveryFee;
+
+  const methodLabels: Record<PaymentOption, string> = {
+    easypaisa: 'Easypaisa',
+    jazzcash: 'JazzCash',
+    bank_transfer: 'Bank Account Transfer',
   };
 
-  const handleCopy = (text: string, fieldName: string) => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(text);
-      setCopiedField(fieldName);
-      setTimeout(() => setCopiedField(null), 2000);
-    }
+  const handleCopy = (label: string, text: string) => {
+    if (!text) return;
+    navigator.clipboard?.writeText(text);
+    setCopiedField(label);
+    showToast(`${label} copied`, 'info');
+    window.setTimeout(() => setCopiedField(null), 1600);
   };
 
   const handleReceiptUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
-    // Validate mime type
-    const validTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
-    if (!validTypes.includes(file.type.toLowerCase())) {
-      setReceiptError('Please upload a valid JPG, JPEG, PNG, or WEBP image of your receipt.');
+    if (!file.type.startsWith('image/')) {
+      showToast('Please select an image screenshot (JPG, PNG, or WEBP).', 'warning');
       return;
     }
-
-    setReceiptError('');
-    setIsProcessingReceipt(true);
     try {
-      // Compress to 900x900, 0.8 quality for crisp legible receipt text & small payload
-      const result = await processAndCompressImage(file, 900, 900, 0.8);
-      setReceiptDataUrl(result.dataUrl);
+      const compressed = await processAndCompressImage(file, 900, 900, 0.72);
+      setReceiptDataUrl(compressed.dataUrl);
       setReceiptFileName(file.name);
-    } catch (err: any) {
-      setReceiptError(err.message || 'Failed to process receipt image. Please try another file.');
-    } finally {
-      setIsProcessingReceipt(false);
+      showToast('Payment receipt attached successfully.', 'success');
+    } catch {
+      showToast('Could not process receipt image. Please try another screenshot.', 'error');
     }
   };
 
-  const handlePlaceOrder = async () => {
-    if (bankDetails.receiptRequired && !receiptDataUrl) {
-      setReceiptError('Payment receipt upload is required to verify your order.');
+  const handlePlaceOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (enabledMethods.length === 0) {
+      showToast('Payments are temporarily unavailable. Please contact WhatsApp support.', 'error');
       return;
     }
 
-    setIsSubmitting(true);
+    if (
+      !form.customerName.trim() ||
+      !form.customerPhone.trim() ||
+      !form.address.trim() ||
+      !form.city.trim()
+    ) {
+      showToast('Please complete all required delivery details.', 'warning');
+      return;
+    }
+
+    if (simplePayments.receiptRequired && !receiptDataUrl) {
+      showToast(
+        'Please upload your payment receipt screenshot before submitting your order.',
+        'warning'
+      );
+      return;
+    }
+
+    setSubmitting(true);
     try {
-      const itemsSummary: OrderItemSummary[] = cart.map((item) => {
+      const items: OrderItemSummary[] = cart.map((item) => {
         if (item.type === 'product') {
-          const pr = item.product;
+          const unit =
+            item.product.salePrice && item.product.salePrice < item.product.price
+              ? item.product.salePrice
+              : item.product.price;
           return {
-            productId: pr.id,
-            name: pr.name,
-            price: pr.salePrice ?? pr.price,
+            productId: item.product.id,
+            name: item.product.name,
+            price: unit,
             quantity: item.quantity,
-            subtotal: (pr.salePrice ?? pr.price) * item.quantity,
+            subtotal: unit * item.quantity,
             type: 'product',
           };
-        } else {
-          const b = item.customBox;
-          return {
-            name: `Custom Gift Box: ${b.box.name}`,
-            price: b.boxTotal,
-            quantity: item.quantity,
-            subtotal: b.boxTotal * item.quantity,
-            type: 'custom_box',
-            boxDetails: {
-              boxName: b.box.name,
-              ribbonColor: b.ribbonColor,
-              message: b.giftMessage.message,
-              to: b.giftMessage.recipient,
-              from: b.giftMessage.sender,
-              itemsSummary: b.items
-                .map((it) => `${it.product.name} (x${it.quantity})`)
-                .join(', '),
-            },
-          };
         }
+        return {
+          name: `Custom Gift Box: ${item.customBox.box.name}`,
+          price: item.customBox.boxTotal,
+          quantity: item.quantity,
+          subtotal: item.customBox.boxTotal * item.quantity,
+          type: 'custom_box',
+          boxDetails: {
+            boxName: item.customBox.box.name,
+            itemsSummary: item.customBox.items
+              .map((it) => `${it.product.name} (x${it.quantity})`)
+              .join(', '),
+            ribbonColor: item.customBox.ribbonColor,
+            message: item.customBox.giftMessage.message,
+            to: item.customBox.giftMessage.recipient,
+            from: item.customBox.giftMessage.sender,
+          },
+        };
       });
+
+      const nowIso = new Date().toISOString();
+      const chosenLabel = methodLabels[paymentOption];
+      const hasReceipt = Boolean(receiptDataUrl);
 
       const orderNumber = await submitOrder({
-        customerName,
-        customerPhone,
-        whatsappNumber: whatsappNumber || customerPhone,
-        customerEmail,
-        address,
-        city,
-        deliveryInstructions: instructions,
-        items: itemsSummary,
+        customerName: form.customerName.trim(),
+        customerPhone: form.customerPhone.trim(),
+        whatsappNumber: (form.whatsappNumber || form.customerPhone).trim(),
+        customerEmail: form.customerEmail.trim() || undefined,
+        city: form.city.trim(),
+        address: form.address.trim(),
+        deliveryInstructions: form.deliveryInstructions.trim() || undefined,
+        items,
         subtotal: cartSubtotal,
+        discountAmount: discountAmount > 0 ? discountAmount : undefined,
+        couponCode: discountAmount > 0 ? appliedCode : undefined,
         deliveryCharges: cartDeliveryFee,
-        totalAmount: cartTotal,
-        paymentMethod: 'Advance Bank Transfer',
-        paymentStatus: 'Payment Pending',
+        totalAmount: payableTotal,
         orderStatus: 'Payment Pending',
-        paymentReceiptUrl: receiptDataUrl,
-        userId: user?.uid,
+        paymentMethod: chosenLabel,
+        gatewayProvider: paymentOption,
+        paymentStatus: 'Pending Verification',
+        paymentReceiptUrl: receiptDataUrl || undefined,
+        paymentHistory: [
+          {
+            status: 'Pending Verification',
+            note: hasReceipt
+              ? `Order placed via ${chosenLabel} with payment receipt attached.`
+              : `Order placed via ${chosenLabel} awaiting payment receipt verification.`,
+            at: nowIso,
+          },
+        ],
       });
 
-      setPlacedOrder({ orderNumber, totalAmount: cartTotal });
+      try {
+        sessionStorage.removeItem('mk_applied_coupon');
+      } catch {
+        // ignore
+      }
       clearCart();
-      setStep(4);
-    } catch (err) {
-      console.error('Error placing order:', err);
-      alert('Could not submit order. Please check your connection and try again.');
+      setOrderComplete({
+        orderNumber,
+        total: payableTotal,
+        methodLabel: chosenLabel,
+        hasReceipt,
+      });
+      showToast(`Order ${orderNumber} placed — payment is Pending Verification.`, 'success');
+    } catch (err: any) {
+      showToast(err?.message || 'Failed to place order. Please try again.', 'error');
     } finally {
-      setIsSubmitting(false);
+      setSubmitting(false);
     }
   };
 
-  // If cart is empty and not on step 4 (confirmation)
-  if (cart.length === 0 && step !== 4) {
-    return (
-      <div className="max-w-xl mx-auto px-4 py-24 text-center space-y-5">
-        <ShoppingBag className="w-16 h-16 text-[#d4af37] mx-auto opacity-70" />
-        <h2 className="font-display text-2xl font-bold text-stone-900">Your Cart is Empty</h2>
-        <p className="text-sm text-stone-500">
-          Discover our curated collection of luxury perfumes, fine watches, chocolates, and customized gift boxes.
-        </p>
-        <button
-          onClick={() => setCurrentView('shop')}
-          className="px-6 py-3 bg-[#1b3022] text-white rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#25422f]"
-        >
-          Explore Gifts
-        </button>
-      </div>
+  if (orderComplete) {
+    const cleanPhone = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
+    const waText = encodeURIComponent(
+      `Hello MINAL KHAN! I have placed Order ${orderComplete.orderNumber} (Total: Rs. ${orderComplete.total.toLocaleString()}, Method: ${orderComplete.methodLabel}). My payment status is Pending Verification. Please confirm once verified and share dispatch updates.`
     );
-  }
-
-  // STEP 4: ORDER CONFIRMATION
-  if (step === 4 && placedOrder) {
     return (
-      <div className="max-w-2xl mx-auto px-4 py-16 text-center space-y-8 animate-in fade-in">
-        <div className="w-20 h-20 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto shadow-inner border border-emerald-300">
-          <CheckCircle2 className="w-12 h-12" />
-        </div>
-
-        <div className="space-y-3">
-          <span className="text-xs font-bold uppercase tracking-widest text-[#8b7355]">
-            Order Received & Queued for Verification
-          </span>
-          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1b3022]">
-            Thank You, {customerName || 'Valued Customer'}!
-          </h1>
-          <p className="text-sm text-stone-600 max-w-lg mx-auto leading-relaxed">
-            Your gift order reference is{' '}
-            <span className="font-mono font-bold text-base text-[#1b3022] bg-[#f1ece4] px-2 py-0.5 rounded-sm">
-              {placedOrder.orderNumber}
-            </span>
-            . Your Advance Bank Transfer receipt has been successfully submitted to our accounts team.
-          </p>
-        </div>
-
-        {/* Verification Status Card */}
-        <div className="bg-white rounded-2xl border border-[#e8dfd3] p-6 text-left shadow-xs space-y-4">
-          <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-            <span className="text-xs font-semibold text-stone-500">Payment Status</span>
-            <span className="px-3 py-1 bg-amber-100 text-amber-900 rounded-full text-xs font-bold flex items-center gap-1.5">
+      <div className="bg-[#faf7f2] min-h-[75vh] flex items-center justify-center px-4 py-16">
+        <div className="max-w-lg w-full bg-white rounded-2xl border border-[#D89682]/50 p-8 sm:p-10 text-center space-y-5 shadow-xl">
+          <div className="w-16 h-16 rounded-full bg-[#0A0A0A] text-[#D89682] flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-8 h-8" />
+          </div>
+          <div className="space-y-2">
+            <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.2em] px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200">
               <Clock className="w-3.5 h-3.5" />
-              <span>Payment Pending Verification</span>
+              Pending Verification
             </span>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#0A0A0A]">
+              Order Received
+            </h1>
+            <p className="text-sm font-mono font-bold text-[#0A0A0A] bg-[#f2ece0] py-2 px-4 rounded-lg inline-block">
+              {orderComplete.orderNumber}
+            </p>
           </div>
-
-          <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-            <span className="text-xs font-semibold text-stone-500">Order Total</span>
-            <span className="text-base font-bold text-[#1b3022]">
-              Rs. {placedOrder.totalAmount.toLocaleString()} (Advance Paid)
-            </span>
+          <div className="text-xs sm:text-sm text-stone-600 leading-relaxed space-y-1.5">
+            <p>
+              Payment Method: <strong className="text-[#0A0A0A]">{orderComplete.methodLabel}</strong> ·{' '}
+              Amount: <strong className="text-[#0A0A0A]">Rs. {orderComplete.total.toLocaleString()}</strong>
+            </p>
+            <p>
+              {orderComplete.hasReceipt
+                ? 'Your payment receipt has been attached securely. Our team will review and confirm your payment before marking the order Paid.'
+                : 'Your order is awaiting payment verification. Please share your transfer screenshot on WhatsApp so our team can confirm your payment.'}
+            </p>
           </div>
-
-          <div className="flex items-center justify-between pb-3 border-b border-stone-100">
-            <span className="text-xs font-semibold text-stone-500">Delivery To</span>
-            <span className="text-xs font-medium text-stone-800 text-right">
-              {city}, {address}
-            </span>
+          <div className="flex flex-col gap-3 pt-2">
+            <a
+              href={`https://wa.me/${cleanPhone}?text=${waText}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn-gold-shimmer w-full py-3.5 rounded-lg text-xs font-bold uppercase tracking-[0.14em] inline-flex items-center justify-center gap-2"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Track & Confirm on WhatsApp</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => setCurrentView('home')}
+              className="w-full py-3 rounded-lg bg-[#0A0A0A] text-[#F5C7B8] text-xs font-semibold uppercase tracking-[0.14em] cursor-pointer"
+            >
+              Continue Shopping
+            </button>
           </div>
-
-          <p className="text-xs text-stone-500 leading-relaxed pt-1">
-            <strong>What happens next?</strong> Our finance department verifies the bank receipt within 15–30 minutes during business hours. Once verified, you will receive an SMS/WhatsApp dispatch confirmation and tracking details.
-          </p>
         </div>
+      </div>
+    );
+  }
 
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
+  if (cart.length === 0) {
+    return (
+      <div className="bg-[#faf7f2] min-h-[65vh] flex items-center justify-center px-4 py-16">
+        <div className="bg-white rounded-2xl border border-[#e6dcc8] p-10 text-center space-y-4 max-w-md w-full">
+          <h1 className="font-display text-xl font-bold text-[#0A0A0A]">No Items in Cart</h1>
+          <p className="text-xs text-stone-500">Add gifts to your cart before proceeding to checkout.</p>
           <button
-            onClick={() => setCurrentView('track-order')}
-            className="w-full sm:w-auto px-7 py-3.5 bg-[#1b3022] text-[#f7e7ce] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#25422f] transition-all shadow-md flex items-center justify-center gap-2"
-          >
-            <span>Track Order Progress</span>
-          </button>
-          <button
+            type="button"
             onClick={() => setCurrentView('shop')}
-            className="w-full sm:w-auto px-7 py-3.5 bg-[#faf8f5] border border-stone-300 text-stone-700 rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-stone-100 transition-colors"
+            className="btn-gold-shimmer px-7 py-3 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer"
           >
-            <span>Continue Gifting</span>
+            Browse Collection
           </button>
         </div>
       </div>
     );
   }
+
+  const cleanSupportPhone = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
-      {/* Checkout Header & Steps Indicator */}
-      <div className="space-y-4">
-        <button
-          onClick={() => setCurrentView('cart')}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-stone-600 hover:text-[#1b3022] transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span>Back to Cart</span>
-        </button>
-
-        <div className="flex items-center justify-between">
-          <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#1b3022]">
-            Secure Checkout
+    <div className="bg-[#faf7f2] min-h-screen py-10 sm:py-14">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[#9E5B49]">
+            Secure Advance Checkout
+          </p>
+          <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#0A0A0A]">
+            Complete Your Gift Order
           </h1>
-          <span className="text-xs font-bold uppercase tracking-widest text-[#8b7355] flex items-center gap-1">
-            <ShieldCheck className="w-4 h-4 text-emerald-700" />
-            <span>100% Encrypted</span>
-          </span>
         </div>
 
-        {/* Progress Tabs */}
-        <div className="grid grid-cols-3 gap-2 border-b border-[#e8dfd3] pb-4 text-xs font-bold">
-          <div
-            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg ${
-              step === 1 ? 'bg-[#1b3022] text-[#f7e7ce]' : 'bg-[#f1ece4] text-stone-600'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
-              1
-            </span>
-            <span>Review Order</span>
-          </div>
-          <div
-            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg ${
-              step === 2 ? 'bg-[#1b3022] text-[#f7e7ce]' : 'bg-[#f1ece4] text-stone-600'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
-              2
-            </span>
-            <span>Your Details</span>
-          </div>
-          <div
-            className={`flex items-center justify-center gap-1.5 py-2 rounded-lg ${
-              step === 3 ? 'bg-[#1b3022] text-[#f7e7ce]' : 'bg-[#f1ece4] text-stone-600'
-            }`}
-          >
-            <span className="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-[10px]">
-              3
-            </span>
-            <span>Bank Transfer</span>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        {/* Main Step Workspace (Left 7-8 cols) */}
-        <div className="lg:col-span-8 space-y-6">
-          {/* STEP 1: REVIEW ORDER */}
-          {step === 1 && (
-            <div className="bg-white rounded-2xl border border-[#e8dfd3] p-6 space-y-6 shadow-xs">
-              <h2 className="font-display text-lg font-bold text-[#1b3022]">
-                1. Review Items in Your Gift Order
+        <form onSubmit={handlePlaceOrder} className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          {/* Left Form */}
+          <div className="lg:col-span-7 space-y-6">
+            {/* Delivery Details */}
+            <div className="bg-white rounded-2xl border border-[#e6dcc8] p-6 space-y-4">
+              <h2 className="font-display text-base font-bold text-[#0A0A0A] border-b border-[#f2ece0] pb-3">
+                1. Recipient & Delivery Details
               </h2>
 
-              <div className="divide-y divide-stone-100">
-                {cart.map((item) => {
-                  if (item.type === 'product') {
-                    const pr = item.product;
-                    const price = pr.salePrice ?? pr.price;
-                    return (
-                      <div key={item.id} className="py-4 flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-xl bg-stone-100 overflow-hidden shrink-0 border border-stone-200">
-                          {pr.imageUrl ? (
-                            <img src={pr.imageUrl} alt={pr.name} className="w-full h-full object-cover" />
-                          ) : (
-                            <div className="w-full h-full flex items-center justify-center text-stone-400">
-                              <ShoppingBag className="w-6 h-6" />
-                            </div>
-                          )}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-semibold text-stone-900 truncate">{pr.name}</h4>
-                          <p className="text-xs text-stone-500">Qty: {item.quantity}</p>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-sm font-bold text-[#1b3022]">
-                            Rs. {(price * item.quantity).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  } else {
-                    const b = item.customBox;
-                    return (
-                      <div key={item.id} className="py-4 flex items-center gap-4">
-                        <div className="w-16 h-16 rounded-xl bg-[#1b3022] text-[#d4af37] flex items-center justify-center shrink-0 border border-[#d4af37]/30">
-                          <ShoppingBag className="w-8 h-8" />
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <h4 className="text-sm font-semibold text-stone-900 truncate">
-                            Custom Gift Box: {b.box.name}
-                          </h4>
-                          <p className="text-xs text-stone-500 truncate">
-                            Ribbon: {b.ribbonColor} • {b.items.length} gifts
-                          </p>
-                        </div>
-                        <div className="text-right">
-                          <span className="text-sm font-bold text-[#1b3022]">
-                            Rs. {(b.boxTotal * item.quantity).toLocaleString()}
-                          </span>
-                        </div>
-                      </div>
-                    );
-                  }
-                })}
-              </div>
-
-              <div className="pt-4 flex justify-end">
-                <button
-                  onClick={() => setStep(2)}
-                  className="px-8 py-3.5 bg-[#1b3022] text-[#f7e7ce] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#25422f] transition-all flex items-center gap-2 shadow-md"
-                >
-                  <span>Continue to Customer Details</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* STEP 2: CUSTOMER DETAILS */}
-          {step === 2 && (
-            <div className="bg-white rounded-2xl border border-[#e8dfd3] p-6 space-y-6 shadow-xs">
-              <div className="flex items-center justify-between">
-                <h2 className="font-display text-lg font-bold text-[#1b3022]">
-                  2. Delivery & Recipient Details
-                </h2>
-                <span className="text-[11px] text-stone-500 font-medium">Pakistan Nationwide Delivery</span>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-left">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    Full Name *
-                  </label>
+                  <label className="block font-semibold text-stone-700 mb-1">Full Name *</label>
                   <input
+                    required
                     type="text"
+                    value={form.customerName}
+                    onChange={(e) => setForm({ ...form, customerName: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-stone-700 mb-1">Phone Number *</label>
+                  <input
                     required
-                    value={customerName}
-                    onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="e.g. Fatima Zahra"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
+                    type="tel"
+                    value={form.customerPhone}
+                    onChange={(e) => setForm({ ...form, customerPhone: e.target.value })}
+                    placeholder="0300-1234567"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    Phone Number (for Courier Call) *
-                  </label>
+                  <label className="block font-semibold text-stone-700 mb-1">WhatsApp Number *</label>
                   <input
-                    type="tel"
                     required
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    placeholder="e.g. 0300 1234567"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    WhatsApp Number (for Receipt Verification)
-                  </label>
-                  <input
                     type="tel"
-                    value={whatsappNumber}
-                    onChange={(e) => setWhatsappNumber(e.target.value)}
-                    placeholder="e.g. 0300 1234567"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
+                    value={form.whatsappNumber}
+                    onChange={(e) => setForm({ ...form, whatsappNumber: e.target.value })}
+                    placeholder="For tracking updates"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
                   />
                 </div>
-
                 <div>
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    Email Address (Optional)
-                  </label>
+                  <label className="block font-semibold text-stone-700 mb-1">City *</label>
                   <input
-                    type="email"
-                    value={customerEmail}
-                    onChange={(e) => setCustomerEmail(e.target.value)}
-                    placeholder="e.g. orders@domain.com"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
-                  />
-                </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    City *
-                  </label>
-                  <input
+                    required
                     type="text"
-                    required
-                    value={city}
-                    onChange={(e) => setCity(e.target.value)}
-                    placeholder="e.g. Lahore, Karachi, Islamabad, Faisalabad, Rawalpindi"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
+                    value={form.city}
+                    onChange={(e) => setForm({ ...form, city: e.target.value })}
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
                   />
                 </div>
-
                 <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    Complete Street Address *
+                  <label className="block font-semibold text-stone-700 mb-1">Complete Address *</label>
+                  <input
+                    required
+                    type="text"
+                    value={form.address}
+                    onChange={(e) => setForm({ ...form, address: e.target.value })}
+                    placeholder="House / Street / Block / Area"
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block font-semibold text-stone-700 mb-1">
+                    Gift Note / Delivery Instructions (Optional)
                   </label>
                   <textarea
                     rows={2}
-                    required
-                    value={address}
-                    onChange={(e) => setAddress(e.target.value)}
-                    placeholder="House/Plot number, Street, Block, Phase, Area, Landmark"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
+                    value={form.deliveryInstructions}
+                    onChange={(e) => setForm({ ...form, deliveryInstructions: e.target.value })}
+                    placeholder="Surprise delivery time, recipient note, or custom wrapping details..."
+                    className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
                   />
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-700 mb-1">
-                    Delivery Instructions / Remarks (Optional)
-                  </label>
-                  <input
-                    type="text"
-                    value={instructions}
-                    onChange={(e) => setInstructions(e.target.value)}
-                    placeholder="e.g. Surprise gift for sister, please do not disclose price tag"
-                    className="w-full px-3.5 py-2.5 border border-stone-300 rounded-xl text-xs outline-none focus:border-[#1b3022] focus:ring-1 focus:ring-[#1b3022] transition-colors"
-                  />
-                </div>
-              </div>
-
-              <div className="pt-4 flex items-center justify-between border-t border-stone-100">
-                <button
-                  type="button"
-                  onClick={() => setStep(1)}
-                  className="text-xs font-semibold text-stone-600 hover:text-[#1b3022]"
-                >
-                  ← Back to Items
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (!customerName.trim() || !customerPhone.trim() || !address.trim() || !city.trim()) {
-                      alert('Please fill in all required customer details (*)');
-                      return;
-                    }
-                    setStep(3);
-                  }}
-                  className="px-8 py-3.5 bg-[#1b3022] text-[#f7e7ce] rounded-xl text-xs font-bold uppercase tracking-wider hover:bg-[#25422f] transition-all flex items-center gap-2 shadow-md"
-                >
-                  <span>Proceed to Payment</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
               </div>
             </div>
-          )}
 
-          {/* STEP 3: ADVANCE BANK TRANSFER & RECEIPT UPLOAD */}
-          {step === 3 && (
-            <div className="bg-white rounded-2xl border border-[#e8dfd3] p-6 space-y-6 shadow-xs">
-              <div className="space-y-1">
-                <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#d4af37]/20 border border-[#d4af37]/40 text-[#8b7355] text-[10px] font-bold uppercase tracking-wider">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-700" />
-                  <span>Advance Payment Only</span>
-                </div>
-                <h2 className="font-display text-lg sm:text-xl font-bold text-[#1b3022]">
-                  3. Official Bank Transfer Details
+            {/* Payment Selection */}
+            <div className="bg-white rounded-2xl border border-[#e6dcc8] p-6 space-y-5">
+              <div className="flex items-center justify-between border-b border-[#f2ece0] pb-3">
+                <h2 className="font-display text-base font-bold text-[#0A0A0A]">
+                  2. Payment Method
                 </h2>
-                <p className="text-xs text-stone-500">
-                  Please transfer the total amount of <strong className="text-[#1b3022]">Rs. {cartTotal.toLocaleString()}</strong> to the official MINAL KHAN bank account below.
-                </p>
-              </div>
-
-              {/* Official Bank Card */}
-              <div className="bg-[#fcfaf7] rounded-2xl border-2 border-[#d4af37]/40 p-5 space-y-4 shadow-sm">
-                <div className="flex items-center justify-between pb-3 border-b border-[#e8dfd3]">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-[#1b3022] text-[#d4af37] flex items-center justify-center shadow-xs">
-                      <Building2 className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-display font-bold text-sm text-[#1b3022]">
-                        {bankDetails.bankName}
-                      </h4>
-                      <span className="text-[10px] text-stone-500 font-medium">
-                        {bankDetails.branch}
-                      </span>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 bg-emerald-100 text-emerald-800 rounded-full text-[10px] font-bold">
-                    Official Business Account
-                  </span>
-                </div>
-
-                {/* Account details copy fields */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                  {/* Account Title */}
-                  <div className="bg-white p-3 rounded-xl border border-[#e8dfd3] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
-                        Account Title
-                      </span>
-                      <span className="font-bold text-stone-900">{bankDetails.accountTitle}</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(bankDetails.accountTitle, 'title')}
-                      className="p-1.5 text-stone-500 hover:text-[#1b3022] rounded-md hover:bg-stone-100 transition-colors"
-                      title="Copy Account Title"
-                    >
-                      {copiedField === 'title' ? (
-                        <Check className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* Account Number */}
-                  <div className="bg-white p-3 rounded-xl border border-[#e8dfd3] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
-                        Account Number
-                      </span>
-                      <span className="font-mono font-bold text-stone-900 text-sm">
-                        {bankDetails.accountNumber}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(bankDetails.accountNumber, 'acc')}
-                      className="p-1.5 text-stone-500 hover:text-[#1b3022] rounded-md hover:bg-stone-100 transition-colors"
-                      title="Copy Account Number"
-                    >
-                      {copiedField === 'acc' ? (
-                        <Check className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-
-                  {/* IBAN */}
-                  <div className="sm:col-span-2 bg-white p-3 rounded-xl border border-[#e8dfd3] flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-stone-500 block">
-                        IBAN (for Raast & Interbank Transfers)
-                      </span>
-                      <span className="font-mono font-bold text-stone-900 text-xs sm:text-sm">
-                        {bankDetails.iban}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => handleCopy(bankDetails.iban, 'iban')}
-                      className="p-1.5 text-stone-500 hover:text-[#1b3022] rounded-md hover:bg-stone-100 transition-colors"
-                      title="Copy IBAN"
-                    >
-                      {copiedField === 'iban' ? (
-                        <Check className="w-4 h-4 text-emerald-600" />
-                      ) : (
-                        <Copy className="w-4 h-4" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Instructions text */}
-                {bankDetails.instructions && (
-                  <div className="bg-white/80 p-3 rounded-xl border border-stone-200 text-[11px] text-stone-600 space-y-1">
-                    <p className="font-bold text-stone-800">Transfer Instructions:</p>
-                    <p className="whitespace-pre-line leading-relaxed">{bankDetails.instructions}</p>
-                  </div>
-                )}
-              </div>
-
-              {/* Upload Payment Receipt Section */}
-              <div className="space-y-3 pt-2">
-                <div className="flex items-center justify-between">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-stone-800">
-                    Upload Payment Receipt / Screenshot *
-                  </label>
-                  <span className="text-[10px] text-stone-500">Formats: JPG, JPEG, PNG, WEBP</span>
-                </div>
-
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/jpeg,image/jpg,image/png,image/webp"
-                  onChange={handleReceiptUpload}
-                  className="hidden"
-                />
-
-                {receiptError && (
-                  <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>{receiptError}</span>
-                  </div>
-                )}
-
-                {receiptDataUrl ? (
-                  <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-12 h-12 rounded-xl overflow-hidden border border-emerald-300 bg-white shrink-0">
-                        <img src={receiptDataUrl} alt="Receipt preview" className="w-full h-full object-cover" />
-                      </div>
-                      <div>
-                        <span className="text-xs font-bold text-emerald-900 block truncate max-w-[200px] sm:max-w-xs">
-                          {receiptFileName || 'payment_receipt.jpg'}
-                        </span>
-                        <span className="text-[10px] text-emerald-700 font-semibold flex items-center gap-1">
-                          <CheckCircle2 className="w-3.5 h-3.5" />
-                          <span>Receipt attached & ready</span>
-                        </span>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="px-3 py-1.5 bg-white border border-emerald-300 text-emerald-800 hover:bg-emerald-100 rounded-lg text-xs font-bold transition-colors"
-                    >
-                      Change
-                    </button>
-                  </div>
-                ) : (
-                  <div
-                    onClick={() => fileInputRef.current?.click()}
-                    className="border-2 border-dashed border-[#d4af37]/60 hover:border-[#1b3022] bg-[#faf8f5] hover:bg-[#f1ece4] rounded-2xl p-6 text-center cursor-pointer transition-all space-y-2"
-                  >
-                    <div className="w-12 h-12 rounded-full bg-[#1b3022]/10 text-[#1b3022] flex items-center justify-center mx-auto">
-                      <Upload className="w-6 h-6 text-[#d4af37]" />
-                    </div>
-                    <div className="space-y-1">
-                      <p className="text-xs font-bold text-stone-800">
-                        Click to select payment screenshot or photo
-                      </p>
-                      <p className="text-[11px] text-stone-500">
-                        Capture your online banking success screen or ATM slip
-                      </p>
-                    </div>
-                    {isProcessingReceipt && (
-                      <p className="text-xs text-amber-700 font-semibold">Processing image...</p>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              {/* Action Buttons */}
-              <div className="pt-4 flex items-center justify-between border-t border-stone-100">
-                <button
-                  type="button"
-                  onClick={() => setStep(2)}
-                  className="text-xs font-semibold text-stone-600 hover:text-[#1b3022]"
-                >
-                  ← Back to Details
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handlePlaceOrder}
-                  disabled={isSubmitting || isProcessingReceipt}
-                  className="px-8 py-4 bg-[#1b3022] hover:bg-[#25422f] disabled:opacity-50 text-[#f7e7ce] rounded-xl text-xs sm:text-sm font-bold uppercase tracking-wider transition-all flex items-center gap-2 shadow-lg"
-                >
-                  <ShieldCheck className="w-4 h-4 text-[#d4af37]" />
-                  <span>{isSubmitting ? 'Placing Order...' : 'Confirm & Place Order'}</span>
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Right Sidebar: Order Summary (Sticky 4-5 cols) */}
-        <div className="lg:col-span-4 bg-white rounded-2xl border border-[#e8dfd3] p-5 sm:p-6 space-y-5 shadow-xs sticky top-24">
-          <h3 className="font-display text-base font-bold text-[#1b3022] pb-3 border-b border-stone-100">
-            Order Summary
-          </h3>
-
-          <div className="space-y-3 text-xs text-stone-600">
-            <div className="flex justify-between">
-              <span>Items Subtotal</span>
-              <span className="font-bold text-stone-900">Rs. {cartSubtotal.toLocaleString()}</span>
-            </div>
-
-            <div className="flex justify-between">
-              <span>Nationwide Delivery</span>
-              <span className="font-bold text-stone-900">
-                {cartDeliveryFee === 0 ? (
-                  <span className="text-emerald-700 font-bold">FREE</span>
-                ) : (
-                  `Rs. ${cartDeliveryFee.toLocaleString()}`
-                )}
-              </span>
-            </div>
-
-            {storeSettings.freeDeliveryThreshold > 0 && cartSubtotal >= storeSettings.freeDeliveryThreshold && (
-              <div className="p-2 bg-emerald-50 text-emerald-800 rounded-lg text-[11px] font-semibold text-center">
-                ✨ Free Nationwide Delivery Unlocked!
-              </div>
-            )}
-
-            <div className="pt-3 border-t border-[#f1ece4] flex justify-between items-baseline text-stone-900">
-              <span className="font-display text-base font-bold">Total Amount</span>
-              <div className="text-right">
-                <span className="font-display text-xl font-black text-[#1b3022] block">
-                  Rs. {cartTotal.toLocaleString()}
+                <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9E5B49]">
+                  <Lock className="w-3.5 h-3.5" />
+                  Admin Verified
                 </span>
-                <span className="text-[10px] text-stone-400 font-normal">PKR • All Taxes Included</span>
               </div>
+
+              {enabledMethods.length === 0 ? (
+                <div className="p-5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs space-y-3">
+                  <div className="flex items-start gap-2.5">
+                    <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+                    <p>
+                      Payment methods are currently being updated. Please contact our WhatsApp support team to complete your order.
+                    </p>
+                  </div>
+                  <a
+                    href={`https://wa.me/${cleanSupportPhone}?text=${encodeURIComponent(
+                      `Hello MINAL KHAN! I would like to place an order worth Rs. ${payableTotal.toLocaleString()}. Please share payment details.`
+                    )}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0A0A0A] text-[#D89682] font-bold"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>Contact WhatsApp Support</span>
+                  </a>
+                </div>
+              ) : (
+                <>
+                  {/* Method Radio Cards */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                    {enabledMethods.map((method) => {
+                      const active = paymentOption === method;
+                      const Icon = method === 'bank_transfer' ? Landmark : Smartphone;
+                      return (
+                        <label
+                          key={method}
+                          className={`flex flex-col items-start gap-2 p-3.5 rounded-xl border cursor-pointer transition-all ${
+                            active
+                              ? 'border-[#D89682] bg-[#0A0A0A] text-[#faf7f2] shadow-md'
+                              : 'border-[#e6dcc8] bg-[#faf7f2] text-[#0A0A0A] hover:border-[#D89682]/60'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between w-full">
+                            <Icon className={`w-4 h-4 ${active ? 'text-[#D89682]' : 'text-[#9E5B49]'}`} />
+                            <input
+                              type="radio"
+                              name="payment"
+                              checked={active}
+                              onChange={() => setPaymentOption(method)}
+                              className="accent-[#D89682]"
+                            />
+                          </div>
+                          <div>
+                            <span className="font-bold block">{methodLabels[method]}</span>
+                            <span className={`text-[10px] ${active ? 'text-stone-300' : 'text-stone-500'}`}>
+                              {method === 'bank_transfer' ? 'Online / IBFT Transfer' : 'Mobile Wallet'}
+                            </span>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {/* Selected Method Details Card */}
+                  <div className="p-5 rounded-xl bg-[#0A0A0A] text-[#faf7f2] space-y-4 border border-[#D89682]/35 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-white/10">
+                      <div>
+                        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#D89682]">
+                          {methodLabels[paymentOption]} Account Details
+                        </p>
+                        <p className="text-stone-400 text-[11px] mt-0.5">
+                          Send the exact payable amount below to complete your transfer.
+                        </p>
+                      </div>
+                      <div className="bg-white/5 border border-[#D89682]/30 px-3 py-1.5 rounded-lg text-right">
+                        <span className="block text-[9px] uppercase tracking-wider text-stone-400">
+                          Exact Amount
+                        </span>
+                        <span className="font-mono font-bold text-sm text-[#F5C7B8] tabular-nums">
+                          Rs. {payableTotal.toLocaleString()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Easypaisa Details */}
+                    {paymentOption === 'easypaisa' && (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="flex items-center justify-between bg-white/5 px-3 py-2.5 rounded-lg">
+                            <div className="min-w-0 pr-2">
+                              <span className="text-[#faf7f2]/55 block text-[10px]">
+                                Easypaisa Number
+                              </span>
+                              <span className="font-mono font-semibold text-sm">
+                                {simplePayments.easypaisa.accountNumber || 'Contact WhatsApp for number'}
+                              </span>
+                            </div>
+                            {simplePayments.easypaisa.accountNumber && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopy('Easypaisa Number', simplePayments.easypaisa.accountNumber)
+                                }
+                                className="text-[#D89682] shrink-0 cursor-pointer"
+                                aria-label="Copy Easypaisa number"
+                              >
+                                {copiedField === 'Easypaisa Number' ? (
+                                  <Check className="w-4 h-4" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <div className="bg-white/5 px-3 py-2.5 rounded-lg">
+                            <span className="text-[#faf7f2]/55 block text-[10px]">
+                              Account Holder Name
+                            </span>
+                            <span className="font-semibold text-sm">
+                              {simplePayments.easypaisa.accountHolderName || 'MINAL KHAN'}
+                            </span>
+                          </div>
+                        </div>
+                        {simplePayments.easypaisa.instructions && (
+                          <p className="text-stone-300 leading-relaxed bg-white/[0.04] p-3 rounded-lg border border-white/10">
+                            {simplePayments.easypaisa.instructions}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* JazzCash Details */}
+                    {paymentOption === 'jazzcash' && (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="flex items-center justify-between bg-white/5 px-3 py-2.5 rounded-lg">
+                            <div className="min-w-0 pr-2">
+                              <span className="text-[#faf7f2]/55 block text-[10px]">
+                                JazzCash Number
+                              </span>
+                              <span className="font-mono font-semibold text-sm">
+                                {simplePayments.jazzcash.accountNumber || 'Contact WhatsApp for number'}
+                              </span>
+                            </div>
+                            {simplePayments.jazzcash.accountNumber && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopy('JazzCash Number', simplePayments.jazzcash.accountNumber)
+                                }
+                                className="text-[#D89682] shrink-0 cursor-pointer"
+                                aria-label="Copy JazzCash number"
+                              >
+                                {copiedField === 'JazzCash Number' ? (
+                                  <Check className="w-4 h-4" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <div className="bg-white/5 px-3 py-2.5 rounded-lg">
+                            <span className="text-[#faf7f2]/55 block text-[10px]">
+                              Account Holder Name
+                            </span>
+                            <span className="font-semibold text-sm">
+                              {simplePayments.jazzcash.accountHolderName || 'MINAL KHAN'}
+                            </span>
+                          </div>
+                        </div>
+                        {simplePayments.jazzcash.instructions && (
+                          <p className="text-stone-300 leading-relaxed bg-white/[0.04] p-3 rounded-lg border border-white/10">
+                            {simplePayments.jazzcash.instructions}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Bank Account Transfer Details */}
+                    {paymentOption === 'bank_transfer' && (
+                      <div className="space-y-3">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                          <div className="bg-white/5 px-3 py-2.5 rounded-lg">
+                            <span className="text-[#faf7f2]/55 block text-[10px]">Bank Name</span>
+                            <span className="font-semibold">
+                              {simplePayments.bankTransfer.bankName || 'Contact WhatsApp for bank'}
+                            </span>
+                          </div>
+                          <div className="bg-white/5 px-3 py-2.5 rounded-lg">
+                            <span className="text-[#faf7f2]/55 block text-[10px]">Account Title</span>
+                            <span className="font-semibold">
+                              {simplePayments.bankTransfer.accountTitle || 'MINAL KHAN'}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between bg-white/5 px-3 py-2.5 rounded-lg">
+                            <div className="min-w-0 pr-2">
+                              <span className="text-[#faf7f2]/55 block text-[10px]">Account Number</span>
+                              <span className="font-mono font-semibold truncate block">
+                                {simplePayments.bankTransfer.accountNumber || 'Contact WhatsApp'}
+                              </span>
+                            </div>
+                            {simplePayments.bankTransfer.accountNumber && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleCopy(
+                                    'Account Number',
+                                    simplePayments.bankTransfer.accountNumber
+                                  )
+                                }
+                                className="text-[#D89682] shrink-0 cursor-pointer"
+                                aria-label="Copy account number"
+                              >
+                                {copiedField === 'Account Number' ? (
+                                  <Check className="w-4 h-4" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center justify-between bg-white/5 px-3 py-2.5 rounded-lg">
+                            <div className="min-w-0 pr-2">
+                              <span className="text-[#faf7f2]/55 block text-[10px]">IBAN</span>
+                              <span className="font-mono font-semibold truncate block">
+                                {simplePayments.bankTransfer.iban || 'Not provided'}
+                              </span>
+                            </div>
+                            {simplePayments.bankTransfer.iban && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopy('IBAN', simplePayments.bankTransfer.iban)}
+                                className="text-[#D89682] shrink-0 cursor-pointer"
+                                aria-label="Copy IBAN"
+                              >
+                                {copiedField === 'IBAN' ? (
+                                  <Check className="w-4 h-4" />
+                                ) : (
+                                  <Copy className="w-4 h-4" />
+                                )}
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                        {simplePayments.bankTransfer.instructions && (
+                          <p className="text-stone-300 leading-relaxed bg-white/[0.04] p-3 rounded-lg border border-white/10">
+                            {simplePayments.bankTransfer.instructions}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Security Reminder */}
+                    <div className="p-3 rounded-lg bg-amber-500/10 border border-amber-400/30 flex items-start gap-2 text-[11px] text-amber-200">
+                      <ShieldCheck className="w-4 h-4 text-[#D89682] shrink-0 mt-0.5" />
+                      <span>
+                        <strong>Security Notice:</strong> Never share your Easypaisa/JazzCash MPIN, OTP code, or banking password with anyone. MINAL KHAN only needs your payment screenshot receipt for manual verification.
+                      </span>
+                    </div>
+
+                    {/* Receipt Upload */}
+                    <div className="pt-2 border-t border-white/10 space-y-2.5">
+                      <label className="font-bold text-[#F5C7B8] block">
+                        Upload Payment Receipt / Screenshot{' '}
+                        {simplePayments.receiptRequired ? '*' : '(Optional)'}
+                      </label>
+                      {receiptDataUrl ? (
+                        <div className="flex items-center gap-3 p-2.5 rounded-lg bg-white/5 border border-[#D89682]/40">
+                          <img
+                            src={receiptDataUrl}
+                            alt="Uploaded payment receipt preview"
+                            className="w-12 h-12 rounded object-cover border border-white/15 shrink-0"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="font-semibold text-[#F5C7B8] truncate">{receiptFileName}</p>
+                            <p className="text-[10px] text-stone-400">
+                              Saved securely for admin verification (Status: Pending Verification)
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReceiptDataUrl('');
+                              setReceiptFileName('');
+                            }}
+                            className="p-1.5 text-stone-400 hover:text-white cursor-pointer"
+                            aria-label="Remove receipt"
+                          >
+                            <X className="w-4 h-4" />
+                          </button>
+                        </div>
+                      ) : (
+                        <label className="flex items-center justify-center gap-2 px-4 py-3.5 rounded-lg border border-dashed border-[#D89682]/50 bg-white/5 hover:bg-white/10 cursor-pointer transition-colors">
+                          <Upload className="w-4 h-4 text-[#D89682]" />
+                          <span className="truncate">Choose payment screenshot (JPG / PNG)</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handleReceiptUpload}
+                            className="hidden"
+                          />
+                        </label>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           </div>
 
-          <div className="p-3 bg-[#faf8f5] rounded-xl border border-[#e8dfd3] space-y-2 text-[11px] text-stone-600">
-            <div className="flex items-center gap-1.5 font-bold text-stone-800">
-              <Truck className="w-3.5 h-3.5 text-[#d4af37]" />
-              <span>Transit Time: {storeSettings.estimatedDeliveryDays || '1–3 business days'}</span>
+          {/* Right Summary */}
+          <div className="lg:col-span-5 bg-white rounded-2xl border border-[#e6dcc8] p-6 space-y-5 lg:sticky lg:top-24 shadow-xs">
+            <h2 className="font-display text-lg font-bold text-[#0A0A0A] border-b border-[#f2ece0] pb-3">
+              Order Summary
+            </h2>
+
+            <div className="space-y-3 max-h-60 overflow-y-auto pr-1 text-xs">
+              {cart.map((item) => {
+                if (item.type === 'product') {
+                  const unit =
+                    item.product.salePrice && item.product.salePrice < item.product.price
+                      ? item.product.salePrice
+                      : item.product.price;
+                  return (
+                    <div key={item.id} className="flex justify-between gap-3">
+                      <span className="text-stone-700 truncate">
+                        {item.product.name} <strong className="text-stone-400">×{item.quantity}</strong>
+                      </span>
+                      <span className="font-bold text-[#0A0A0A] shrink-0 tabular-nums">
+                        Rs. {(unit * item.quantity).toLocaleString()}
+                      </span>
+                    </div>
+                  );
+                }
+                return (
+                  <div key={item.id} className="flex justify-between gap-3">
+                    <span className="text-stone-700 truncate">
+                      Custom Box: {item.customBox.box.name}{' '}
+                      <strong className="text-stone-400">×{item.quantity}</strong>
+                    </span>
+                    <span className="font-bold text-[#0A0A0A] shrink-0 tabular-nums">
+                      Rs. {(item.customBox.boxTotal * item.quantity).toLocaleString()}
+                    </span>
+                  </div>
+                );
+              })}
             </div>
-            <p className="text-stone-500 leading-tight">
-              All gifts packed with luxury protective tissue, ribbons, and branded MINAL KHAN seal.
-            </p>
+
+            <div className="space-y-2 pt-3 border-t border-[#f2ece0] text-xs tabular-nums">
+              <div className="flex justify-between text-stone-600">
+                <span>Subtotal</span>
+                <span>Rs. {cartSubtotal.toLocaleString()}</span>
+              </div>
+              {discountAmount > 0 && (
+                <div className="flex justify-between text-emerald-700 font-semibold">
+                  <span>Promo Discount ({appliedCode})</span>
+                  <span>- Rs. {discountAmount.toLocaleString()}</span>
+                </div>
+              )}
+              <div className="flex justify-between text-stone-600">
+                <span>Delivery</span>
+                <span>{cartDeliveryFee === 0 ? 'FREE' : `Rs. ${cartDeliveryFee.toLocaleString()}`}</span>
+              </div>
+              <div className="flex justify-between text-lg font-bold text-[#0A0A0A] pt-3 border-t border-[#e6dcc8]">
+                <span>Total Payable</span>
+                <span>Rs. {payableTotal.toLocaleString()}</span>
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={submitting || enabledMethods.length === 0}
+              className="btn-gold-shimmer w-full py-4 rounded-lg text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            >
+              <span>{submitting ? 'Submitting Order...' : 'Place Order'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </button>
+
+            <div className="flex items-center justify-center gap-2 text-[11px] text-stone-500">
+              <ShieldCheck className="w-4 h-4 text-[#D89682]" />
+              <span>Status starts as Pending Verification until confirmed</span>
+            </div>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   );

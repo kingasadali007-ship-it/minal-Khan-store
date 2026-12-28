@@ -24,12 +24,17 @@ import {
   CustomGiftBox,
   Order,
   OrderStatus,
+  PaymentStatus,
+  PaymentHistoryEntry,
   StoreSettings,
   HeroBanner,
   HomepageSectionConfig,
   CustomerReview,
   BlogPost,
   FAQItem,
+  Coupon,
+  UserProfile,
+  NewsletterSubscriber,
 } from '../types';
 import {
   DEFAULT_STORE_SETTINGS,
@@ -39,6 +44,12 @@ import {
   INITIAL_BLOGS,
   INITIAL_FAQS,
   DEFAULT_HOMEPAGE_SECTIONS,
+  DEFAULT_ANIMATION_SETTINGS,
+  DEFAULT_PROMO_BANNER,
+  DEFAULT_SPONSORED_AD,
+  DEFAULT_PAYMENT_GATEWAYS,
+  DEFAULT_SIMPLE_PAYMENTS,
+  DEFAULT_POLICIES,
 } from '../utils/seedData';
 import { useAuth } from './AuthContext';
 
@@ -54,6 +65,15 @@ interface StoreContextType {
   reviews: CustomerReview[];
   blogs: BlogPost[];
   faqs: FAQItem[];
+  coupons: Coupon[];
+  customers: UserProfile[];
+  loadCustomersDirectory: () => Promise<void>;
+  newsletterSubscribers: NewsletterSubscriber[];
+  loadNewsletterSubscribers: () => Promise<void>;
+  subscribeNewsletter: (email: string, source?: string) => Promise<void>;
+  deleteNewsletterSubscriber: (id: string) => Promise<void>;
+  recentlyViewedIds: string[];
+  trackProductView: (productId: string) => void;
   loading: boolean;
   firestoreError: string | null;
   quotaExceeded: boolean;
@@ -64,7 +84,7 @@ interface StoreContextType {
   
   // Cart
   cart: CartItem[];
-  addToCart: (product: Product, quantity?: number) => void;
+  addToCart: (product: Product, quantity?: number, variants?: { size?: string; color?: string }) => void;
   addCustomBoxToCart: (customBox: CustomGiftBox) => void;
   updateCartQuantity: (itemId: string, quantity: number) => void;
   removeFromCart: (itemId: string) => void;
@@ -147,8 +167,15 @@ interface StoreContextType {
   updateFAQItem: (id: string, updates: Partial<FAQItem>) => Promise<void>;
   deleteFAQItem: (id: string) => Promise<void>;
 
+  // Coupons
+  addCoupon: (coupon: Omit<Coupon, 'id'>) => Promise<string>;
+  updateCoupon: (id: string, updates: Partial<Coupon>) => Promise<void>;
+  deleteCoupon: (id: string) => Promise<void>;
+  validateCoupon: (code: string, orderSubtotal: number) => { valid: boolean; discount: number; coupon?: Coupon; message: string };
+
   // Order & Settings
   updateOrderStatus: (orderId: string, status: OrderStatus, trackingNumber?: string, courierPartner?: string, adminNotes?: string) => Promise<void>;
+  updateOrderPayment: (orderId: string, paymentStatus: PaymentStatus, paymentNote: string, actorEmail?: string, nextOrderStatus?: OrderStatus) => Promise<void>;
   updateStoreSettings: (settings: Partial<StoreSettings>) => Promise<void>;
   updateSettings: (settings: Partial<StoreSettings>) => Promise<void>;
   seedInitialDataIfEmpty: (forceReset?: boolean) => Promise<void>;
@@ -204,6 +231,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [reviews, setReviews] = useState<CustomerReview[]>(INITIAL_REVIEWS);
   const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_BLOGS);
   const [faqs, setFaqs] = useState<FAQItem[]>(INITIAL_FAQS);
+  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [customers, setCustomers] = useState<UserProfile[]>([]);
+  const [newsletterSubscribers, setNewsletterSubscribers] = useState<NewsletterSubscriber[]>([]);
+  const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('mk_recently_viewed');
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
   const [loading, setLoading] = useState(true);
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
   const [firestoreConnectionStatus, setFirestoreConnectionStatus] = useState<FirestoreConnectionStatus>('CONNECTING');
@@ -319,9 +357,62 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           docCount: 1,
         });
         if (snap.exists()) {
-          setStoreSettings({ ...DEFAULT_STORE_SETTINGS, ...snap.data() } as StoreSettings);
+          const incoming = snap.data() as Partial<StoreSettings>;
+          setStoreSettings({
+            ...DEFAULT_STORE_SETTINGS,
+            ...incoming,
+            defaultLanguage: 'en',
+            bankDetails: {
+              ...DEFAULT_STORE_SETTINGS.bankDetails!,
+              ...(incoming.bankDetails || {}),
+            },
+            paymentGateways: {
+              ...DEFAULT_PAYMENT_GATEWAYS,
+              ...(incoming.paymentGateways || {}),
+            },
+            simplePayments: {
+              easypaisa: {
+                ...DEFAULT_SIMPLE_PAYMENTS.easypaisa,
+                ...(incoming.simplePayments?.easypaisa || {}),
+              },
+              jazzcash: {
+                ...DEFAULT_SIMPLE_PAYMENTS.jazzcash,
+                ...(incoming.simplePayments?.jazzcash || {}),
+              },
+              bankTransfer: {
+                ...DEFAULT_SIMPLE_PAYMENTS.bankTransfer,
+                bankName: incoming.simplePayments?.bankTransfer?.bankName ?? incoming.bankDetails?.bankName ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.bankName,
+                accountTitle: incoming.simplePayments?.bankTransfer?.accountTitle ?? incoming.bankDetails?.accountTitle ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.accountTitle,
+                accountNumber: incoming.simplePayments?.bankTransfer?.accountNumber ?? incoming.bankDetails?.accountNumber ?? '',
+                iban: incoming.simplePayments?.bankTransfer?.iban ?? incoming.bankDetails?.iban ?? '',
+                instructions: incoming.simplePayments?.bankTransfer?.instructions ?? incoming.bankDetails?.instructions ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.instructions,
+              },
+              receiptRequired:
+                incoming.simplePayments?.receiptRequired ??
+                incoming.bankDetails?.receiptRequired ??
+                true,
+            },
+            animationSettings: {
+              ...DEFAULT_ANIMATION_SETTINGS,
+              ...(incoming.animationSettings || {}),
+            },
+            promoBanner: {
+              ...DEFAULT_PROMO_BANNER,
+              ...(incoming.promoBanner || {}),
+            },
+            sponsoredAd: {
+              ...DEFAULT_SPONSORED_AD,
+              ...(incoming.sponsoredAd || {}),
+            },
+            policies: {
+              ...DEFAULT_POLICIES,
+              ...(incoming.policies || {}),
+            },
+          });
         }
-        markOnline();
+        if (!snap.metadata.fromCache) {
+          markOnline();
+        }
       },
       (error) => {
         if (!isMounted) return;
@@ -392,7 +483,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         setProducts(prods);
         setFirestoreError(null);
         setLoading(false);
-        markOnline();
+        if (!snap.metadata.fromCache) {
+          markOnline();
+        }
       },
       (error) => {
         if (!isMounted) return;
@@ -427,125 +520,161 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     let isMounted = true;
 
     const loadAuxiliaryData = async () => {
-      // 1. Categories
-      try {
-        firestoreTracker.logRead({
-          collection: 'categories',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const catSnap = await getDocs(collection(db, 'categories'));
-        if (isMounted && !catSnap.empty) {
-          const cats: Category[] = [];
-          catSnap.forEach((docSnap) => {
-            cats.push({ id: docSnap.id, ...(docSnap.data() as Omit<Category, 'id'>) });
+      const fetchCategories = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'categories',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
           });
-          setCategories(cats);
-        }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('categories', err);
-      }
-
-      // 2. Occasions
-      try {
-        firestoreTracker.logRead({
-          collection: 'occasions',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const occSnap = await getDocs(collection(db, 'occasions'));
-        if (isMounted && !occSnap.empty) {
-          const occs: Occasion[] = [];
-          occSnap.forEach((docSnap) => {
-            occs.push({ id: docSnap.id, ...(docSnap.data() as Omit<Occasion, 'id'>) });
-          });
-          setOccasions(occs);
-        }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('occasions', err);
-      }
-
-      // 3. Gift Boxes
-      try {
-        firestoreTracker.logRead({
-          collection: 'gift_boxes',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const boxSnap = await getDocs(collection(db, 'gift_boxes'));
-        if (isMounted && !boxSnap.empty) {
-          const boxes: GiftBox[] = [];
-          boxSnap.forEach((docSnap) => {
-            boxes.push({ id: docSnap.id, ...(docSnap.data() as Omit<GiftBox, 'id'>) });
-          });
-          setGiftBoxes(boxes);
-          try {
-            localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(boxes));
-          } catch {
-            // ignore
+          const catSnap = await getDocs(collection(db, 'categories'));
+          if (isMounted && !catSnap.empty) {
+            const cats: Category[] = [];
+            catSnap.forEach((docSnap) => {
+              cats.push({ id: docSnap.id, ...(docSnap.data() as Omit<Category, 'id'>) });
+            });
+            setCategories(cats);
           }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('categories', err);
         }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('gift_boxes', err);
-      }
+      };
 
-      // 4. Reviews
-      try {
-        firestoreTracker.logRead({
-          collection: 'reviews',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const revSnap = await getDocs(collection(db, 'reviews'));
-        if (isMounted && !revSnap.empty) {
-          const revs: CustomerReview[] = [];
-          revSnap.forEach((docSnap) => {
-            revs.push({ id: docSnap.id, ...(docSnap.data() as Omit<CustomerReview, 'id'>) });
+      const fetchOccasions = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'occasions',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
           });
-          setReviews(revs);
+          const occSnap = await getDocs(collection(db, 'occasions'));
+          if (isMounted && !occSnap.empty) {
+            const occs: Occasion[] = [];
+            occSnap.forEach((docSnap) => {
+              occs.push({ id: docSnap.id, ...(docSnap.data() as Omit<Occasion, 'id'>) });
+            });
+            setOccasions(occs);
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('occasions', err);
         }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('reviews', err);
-      }
+      };
 
-      // 5. Blogs
-      try {
-        firestoreTracker.logRead({
-          collection: 'blogs',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const blogSnap = await getDocs(collection(db, 'blogs'));
-        if (isMounted && !blogSnap.empty) {
-          const blgs: BlogPost[] = [];
-          blogSnap.forEach((docSnap) => {
-            blgs.push({ id: docSnap.id, ...(docSnap.data() as Omit<BlogPost, 'id'>) });
+      const fetchGiftBoxes = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'gift_boxes',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
           });
-          setBlogs(blgs);
+          const boxSnap = await getDocs(collection(db, 'gift_boxes'));
+          if (isMounted && !boxSnap.empty) {
+            const boxes: GiftBox[] = [];
+            boxSnap.forEach((docSnap) => {
+              boxes.push({ id: docSnap.id, ...(docSnap.data() as Omit<GiftBox, 'id'>) });
+            });
+            setGiftBoxes(boxes);
+            try {
+              localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(boxes));
+            } catch {
+              // ignore
+            }
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('gift_boxes', err);
         }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('blogs', err);
-      }
+      };
 
-      // 6. FAQs
-      try {
-        firestoreTracker.logRead({
-          collection: 'faqs',
-          operation: 'getDocs',
-          caller: 'StoreContext:auxiliaryInit',
-        });
-        const faqSnap = await getDocs(collection(db, 'faqs'));
-        if (isMounted && !faqSnap.empty) {
-          const fqs: FAQItem[] = [];
-          faqSnap.forEach((docSnap) => {
-            fqs.push({ id: docSnap.id, ...(docSnap.data() as Omit<FAQItem, 'id'>) });
+      const fetchReviews = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'reviews',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
           });
-          fqs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-          setFaqs(fqs);
+          const revSnap = await getDocs(collection(db, 'reviews'));
+          if (isMounted && !revSnap.empty) {
+            const revs: CustomerReview[] = [];
+            revSnap.forEach((docSnap) => {
+              revs.push({ id: docSnap.id, ...(docSnap.data() as Omit<CustomerReview, 'id'>) });
+            });
+            setReviews(revs);
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('reviews', err);
         }
-      } catch (err) {
-        if (isMounted) handleListenerNotice('faqs', err);
-      }
+      };
+
+      const fetchBlogs = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'blogs',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
+          });
+          const blogSnap = await getDocs(collection(db, 'blogs'));
+          if (isMounted && !blogSnap.empty) {
+            const blgs: BlogPost[] = [];
+            blogSnap.forEach((docSnap) => {
+              blgs.push({ id: docSnap.id, ...(docSnap.data() as Omit<BlogPost, 'id'>) });
+            });
+            setBlogs(blgs);
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('blogs', err);
+        }
+      };
+
+      const fetchFaqs = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'faqs',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
+          });
+          const faqSnap = await getDocs(collection(db, 'faqs'));
+          if (isMounted && !faqSnap.empty) {
+            const fqs: FAQItem[] = [];
+            faqSnap.forEach((docSnap) => {
+              fqs.push({ id: docSnap.id, ...(docSnap.data() as Omit<FAQItem, 'id'>) });
+            });
+            fqs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+            setFaqs(fqs);
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('faqs', err);
+        }
+      };
+
+      const fetchCoupons = async () => {
+        try {
+          firestoreTracker.logRead({
+            collection: 'coupons',
+            operation: 'getDocs',
+            caller: 'StoreContext:auxiliaryInit',
+          });
+          const couponSnap = await getDocs(collection(db, 'coupons'));
+          if (isMounted && !couponSnap.empty) {
+            const list: Coupon[] = [];
+            couponSnap.forEach((docSnap) => {
+              list.push({ id: docSnap.id, ...(docSnap.data() as Omit<Coupon, 'id'>) });
+            });
+            setCoupons(list);
+          }
+        } catch (err) {
+          if (isMounted) handleListenerNotice('coupons', err);
+        }
+      };
+
+      await Promise.allSettled([
+        fetchCategories(),
+        fetchOccasions(),
+        fetchGiftBoxes(),
+        fetchReviews(),
+        fetchBlogs(),
+        fetchFaqs(),
+        fetchCoupons(),
+      ]);
     };
 
     loadAuxiliaryData();
@@ -554,6 +683,129 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isMounted = false;
     };
   }, []);
+
+  // Sync global animation preference to root HTML element
+  useEffect(() => {
+    const enabled = storeSettings.animationSettings?.enabled !== false;
+    if (enabled) {
+      document.documentElement.classList.remove('mk-no-motion');
+    } else {
+      document.documentElement.classList.add('mk-no-motion');
+    }
+  }, [storeSettings.animationSettings?.enabled]);
+
+  // Sync Admin Brand & Theme gold palette and display typography to CSS custom properties
+  useEffect(() => {
+    const brand = storeSettings.brandSettings;
+    const tone = brand?.goldTone || 'champagne';
+    const font = brand?.displayFont || 'Cinzel';
+    const root = document.documentElement;
+
+    const paletteMap = {
+      champagne: {
+        gold: '#d89682',
+        light: '#f5c7b8',
+        dark: '#9e5b49',
+        shadow: '#4e2b22',
+      },
+      classic: {
+        gold: '#d89682',
+        light: '#f5c7b8',
+        dark: '#9e5b49',
+        shadow: '#4e2b22',
+      },
+      antique: {
+        gold: '#b76e5a',
+        light: '#e5a998',
+        dark: '#7d4436',
+        shadow: '#381e18',
+      },
+    } as const;
+
+    const activePalette = paletteMap[tone] || paletteMap.champagne;
+    root.style.setProperty('--mk-gold', activePalette.gold);
+    root.style.setProperty('--mk-gold-light', activePalette.light);
+    root.style.setProperty('--mk-gold-dark', activePalette.dark);
+    root.style.setProperty('--mk-gold-shadow', activePalette.shadow);
+    root.style.setProperty('--font-display', `'${font}', Georgia, serif`);
+  }, [storeSettings.brandSettings?.goldTone, storeSettings.brandSettings?.displayFont]);
+
+  // On-demand customer directory fetch (called ONLY when admin opens Customers tab)
+  const loadCustomersDirectory = async () => {
+    try {
+      firestoreTracker.logRead({
+        collection: 'users',
+        operation: 'getDocs',
+        caller: 'AdminDashboard:customersTab',
+      });
+      const snap = await getDocs(query(collection(db, 'users'), limit(150)));
+      const list: UserProfile[] = [];
+      snap.forEach((docSnap) => {
+        list.push({ id: docSnap.id, ...(docSnap.data() as Omit<UserProfile, 'id'>) });
+      });
+      setCustomers(list);
+    } catch (err) {
+      console.warn('Could not load customers directory:', err);
+    }
+  };
+
+  // On-demand newsletter subscribers fetch (called ONLY when admin opens Newsletter tab)
+  const loadNewsletterSubscribers = async () => {
+    try {
+      firestoreTracker.logRead({
+        collection: 'newsletter_subscribers',
+        operation: 'getDocs',
+        caller: 'AdminDashboard:newsletterTab',
+      });
+      const snap = await getDocs(query(collection(db, 'newsletter_subscribers'), limit(100)));
+      const list: NewsletterSubscriber[] = [];
+      snap.forEach((docSnap) => {
+        list.push({ id: docSnap.id, ...(docSnap.data() as Omit<NewsletterSubscriber, 'id'>) });
+      });
+      list.sort((a, b) => new Date(b.subscribedAt).getTime() - new Date(a.subscribedAt).getTime());
+      setNewsletterSubscribers(list);
+    } catch (err) {
+      console.warn('Could not load newsletter subscribers:', err);
+    }
+  };
+
+  const subscribeNewsletter = async (rawEmail: string, source = 'homepage') => {
+    const email = rawEmail.trim().toLowerCase();
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailPattern.test(email) || email.length > 160) {
+      throw new Error('Please enter a valid email address.');
+    }
+    const safeId = `sub_${email.replace(/[^a-z0-9]/g, '_').slice(0, 110)}`;
+    const payload: Omit<NewsletterSubscriber, 'id'> = {
+      email,
+      subscribedAt: new Date().toISOString(),
+      source,
+    };
+    await setDoc(doc(db, 'newsletter_subscribers', safeId), payload);
+  };
+
+  const deleteNewsletterSubscriber = async (id: string) => {
+    try {
+      await deleteDoc(doc(db, 'newsletter_subscribers', id));
+      setNewsletterSubscribers((prev) => prev.filter((s) => s.id !== id));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.DELETE, `newsletter_subscribers/${id}`);
+    }
+  };
+
+  // Local-only Recently Viewed tracker (zero Firestore reads)
+  const trackProductView = (productId: string) => {
+    if (!productId) return;
+    setRecentlyViewedIds((prev) => {
+      const next = [productId, ...prev.filter((id) => id !== productId)].slice(0, 10);
+      try {
+        localStorage.setItem('mk_recently_viewed', JSON.stringify(next));
+      } catch {
+        // ignore storage errors
+      }
+      return next;
+    });
+  };
 
   // Controlled, bounded listener for Orders:
   // - Unauthenticated visitors / regular guests NEVER query Firestore for orders (zero reads; local storage only).
@@ -715,11 +967,22 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  // Cart operations
-  const addToCart = (product: Product, quantity = 1) => {
+  // Cart operations (variant-aware)
+  const addToCart = (
+    product: Product,
+    quantity = 1,
+    variants?: { size?: string; color?: string }
+  ) => {
+    const selectedSize = variants?.size?.trim() || undefined;
+    const selectedColor = variants?.color?.trim() || undefined;
+
     setCart((prev) => {
       const existingIdx = prev.findIndex(
-        (item) => item.type === 'product' && item.product.id === product.id
+        (item) =>
+          item.type === 'product' &&
+          item.product.id === product.id &&
+          (item.selectedSize || undefined) === selectedSize &&
+          (item.selectedColor || undefined) === selectedColor
       );
       if (existingIdx > -1) {
         const updated = [...prev];
@@ -736,9 +999,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           ...prev,
           {
             type: 'product',
-            id: `prod_${product.id}_${Date.now()}`,
+            id: `prod_${product.id}_${selectedSize || 'std'}_${selectedColor || 'std'}_${Date.now()}`,
             product,
             quantity: initialQty,
+            ...(selectedSize ? { selectedSize } : {}),
+            ...(selectedColor ? { selectedColor } : {}),
           },
         ];
       }
@@ -954,22 +1219,30 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const cleanProduct: Record<string, any> = {
         id: docRef.id,
         name: product.name?.trim() || 'Untitled Product',
-        nameUrdu: product.nameUrdu?.trim() || '',
         price: Number(product.price) || 0,
         description: product.description?.trim() || '',
-        descriptionUrdu: product.descriptionUrdu?.trim() || '',
         category: product.category || 'Gift Boxes',
+        subcategory: product.subcategory?.trim() || '',
         occasion: product.occasion || 'General',
         imageUrl: product.imageUrl?.trim() || '',
+        images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
         stock: Math.max(0, Number(product.stock ?? 10)),
         isActive: product.isActive !== undefined ? Boolean(product.isActive) : true,
         isFeatured: Boolean(product.isFeatured),
+        isBestSeller: Boolean(product.isBestSeller),
+        isPersonalized: Boolean(product.isPersonalized),
+        isGiftBoxEligible: Boolean(product.isGiftBoxEligible),
+        isOnSale: Boolean(product.isOnSale),
+        badge: product.badge?.trim() || '',
+        tags: Array.isArray(product.tags) ? product.tags.filter(Boolean) : [],
+        includedItems: Array.isArray(product.includedItems) ? product.includedItems.filter(Boolean) : [],
         sku: product.sku?.trim() || `MK-${Math.floor(1000 + Math.random() * 9000)}`,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString(),
       };
       if (product.salePrice !== undefined && product.salePrice !== null && Number(product.salePrice) > 0) {
         cleanProduct.salePrice = Number(product.salePrice);
+        cleanProduct.isOnSale = true;
       }
       await setDoc(docRef, cleanProduct);
       setProducts((prev) => [cleanProduct as Product, ...prev.filter((p) => p.id !== docRef.id)]);
@@ -1200,11 +1473,67 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
+  const updateOrderPayment = async (
+    orderId: string,
+    paymentStatus: PaymentStatus,
+    paymentNote: string,
+    actorEmail?: string,
+    nextOrderStatus?: OrderStatus
+  ) => {
+    try {
+      const targetOrder = orders.find((o) => o.id === orderId);
+      const entry: PaymentHistoryEntry = {
+        status: paymentStatus,
+        note: paymentNote.trim() || `Marked as ${paymentStatus}`,
+        at: new Date().toISOString(),
+        ...(actorEmail ? { by: actorEmail } : {}),
+      };
+      const existingHistory = Array.isArray(targetOrder?.paymentHistory)
+        ? targetOrder!.paymentHistory!
+        : [];
+      const nextHistory = [...existingHistory, entry];
+      const updates: Record<string, any> = {
+        paymentStatus,
+        paymentNote: paymentNote.trim(),
+        paymentHistory: nextHistory,
+        updatedAt: entry.at,
+      };
+      if (nextOrderStatus) {
+        updates.orderStatus = nextOrderStatus;
+      }
+      await updateDoc(doc(db, 'orders', orderId), updates);
+      setOrders((prev) => prev.map((o) => (o.id === orderId ? { ...o, ...updates } : o)));
+    } catch (err) {
+      handleFirestoreError(err, OperationType.UPDATE, `orders/${orderId}`);
+    }
+  };
+
   const updateStoreSettings = async (settingsUpdates: Partial<StoreSettings>) => {
     try {
       const ref = doc(db, 'store_settings', 'main');
       await setDoc(ref, settingsUpdates, { merge: true });
-      setStoreSettings((prev) => ({ ...prev, ...settingsUpdates }));
+      setStoreSettings((prev) => ({
+        ...prev,
+        ...settingsUpdates,
+        ...(settingsUpdates.brandSettings
+          ? { brandSettings: { ...(prev.brandSettings || {}), ...settingsUpdates.brandSettings } as StoreSettings['brandSettings'] }
+          : {}),
+        ...(settingsUpdates.animationSettings
+          ? { animationSettings: { ...(prev.animationSettings || {}), ...settingsUpdates.animationSettings } as StoreSettings['animationSettings'] }
+          : {}),
+        ...(settingsUpdates.promoBanner
+          ? { promoBanner: { ...(prev.promoBanner || {}), ...settingsUpdates.promoBanner } as StoreSettings['promoBanner'] }
+          : {}),
+        ...(settingsUpdates.sponsoredAd
+          ? { sponsoredAd: { ...(prev.sponsoredAd || {}), ...settingsUpdates.sponsoredAd } as StoreSettings['sponsoredAd'] }
+          : {}),
+        ...(settingsUpdates.seoSettings
+          ? { seoSettings: { ...(prev.seoSettings || {}), ...settingsUpdates.seoSettings } as StoreSettings['seoSettings'] }
+          : {}),
+        ...(settingsUpdates.simplePayments
+          ? { simplePayments: settingsUpdates.simplePayments }
+          : {}),
+      }));
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, 'store_settings/main');
     }
@@ -1335,6 +1664,73 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setFaqs((prev) => prev.filter((f) => f.id !== id));
   };
 
+  // Coupons CRUD & Validation
+  const addCoupon = async (coupon: Omit<Coupon, 'id'>): Promise<string> => {
+    const docRef = doc(collection(db, 'coupons'));
+    const normalized: Coupon = {
+      ...coupon,
+      id: docRef.id,
+      code: coupon.code.trim().toUpperCase(),
+      value: Math.max(0, Number(coupon.value) || 0),
+      minOrderAmount: Math.max(0, Number(coupon.minOrderAmount) || 0),
+      usedCount: Number(coupon.usedCount) || 0,
+      isActive: Boolean(coupon.isActive),
+      createdAt: new Date().toISOString(),
+    };
+    await setDoc(docRef, normalized);
+    setCoupons((prev) => [normalized, ...prev.filter((c) => c.id !== docRef.id)]);
+    return docRef.id;
+  };
+
+  const updateCoupon = async (id: string, updates: Partial<Coupon>) => {
+    const cleanUpdates: Partial<Coupon> = {
+      ...updates,
+      ...(updates.code ? { code: updates.code.trim().toUpperCase() } : {}),
+    };
+    await setDoc(doc(db, 'coupons', id), cleanUpdates, { merge: true });
+    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, ...cleanUpdates } : c)));
+  };
+
+  const deleteCoupon = async (id: string) => {
+    await deleteDoc(doc(db, 'coupons', id));
+    setCoupons((prev) => prev.filter((c) => c.id !== id));
+  };
+
+  const validateCoupon = (code: string, orderSubtotal: number) => {
+    const normalized = code.trim().toUpperCase();
+    if (!normalized) {
+      return { valid: false, discount: 0, message: 'Enter a promo code to apply.' };
+    }
+    const found = coupons.find((c) => c.code.toUpperCase() === normalized);
+    if (!found || !found.isActive) {
+      return { valid: false, discount: 0, message: 'This promo code is invalid or inactive.' };
+    }
+    if (found.expiresAt && new Date(found.expiresAt).getTime() < Date.now()) {
+      return { valid: false, discount: 0, message: 'This promo code has expired.' };
+    }
+    if (found.usageLimit && (found.usedCount ?? 0) >= found.usageLimit) {
+      return { valid: false, discount: 0, message: 'This promo code has reached its usage limit.' };
+    }
+    if (orderSubtotal < (found.minOrderAmount || 0)) {
+      return {
+        valid: false,
+        discount: 0,
+        message: `Minimum order of Rs. ${found.minOrderAmount.toLocaleString()} required for ${found.code}.`,
+      };
+    }
+    const rawDiscount =
+      found.discountType === 'percent'
+        ? Math.round((orderSubtotal * Math.min(100, found.value)) / 100)
+        : Math.round(found.value);
+    const discount = Math.min(orderSubtotal, Math.max(0, rawDiscount));
+    return {
+      valid: true,
+      discount,
+      coupon: found,
+      message: `${found.code} applied — you save Rs. ${discount.toLocaleString()}!`,
+    };
+  };
+
   // Convenience Admin aliases
   const saveProduct = async (product: Omit<Product, 'id'>, id?: string): Promise<string> => {
     if (id) {
@@ -1380,6 +1776,15 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         reviews,
         blogs,
         faqs,
+        coupons,
+        customers,
+        loadCustomersDirectory,
+        newsletterSubscribers,
+        loadNewsletterSubscribers,
+        subscribeNewsletter,
+        deleteNewsletterSubscriber,
+        recentlyViewedIds,
+        trackProductView,
         loading,
         firestoreError,
         quotaExceeded,
@@ -1416,6 +1821,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateGiftBox,
         deleteGiftBox,
         updateOrderStatus,
+        updateOrderPayment,
         updateStoreSettings,
         seedInitialDataIfEmpty,
         saveProduct,
@@ -1443,6 +1849,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addFAQItem,
         updateFAQItem,
         deleteFAQItem,
+        addCoupon,
+        updateCoupon,
+        deleteCoupon,
+        validateCoupon,
       }}
     >
       {children}
