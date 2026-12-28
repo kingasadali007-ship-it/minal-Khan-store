@@ -3,6 +3,7 @@ import { ArrowRight, Gift, SlidersHorizontal } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { SectionReveal } from '../components/MotionPrimitives';
 import { BannerLogoMark } from '../components/BannerLogoMark';
+import { SmartImage } from '../components/SmartImage';
 
 interface CategoriesPageProps {
   onSelectCategory: (categoryName: string, subcategoryName?: string) => void;
@@ -73,23 +74,24 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
               </h2>
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {featuredCategories.map((cat) => {
+              {featuredCategories.map((cat, idx) => {
                 const count = productCountByCat.get(cat.name.toLowerCase()) || 0;
                 return (
                   <button
                     key={`feat-${cat.id || cat.slug}`}
                     type="button"
                     onClick={() => onSelectCategory(cat.name)}
-                    className="group relative h-56 overflow-hidden border border-[#D89682]/40 hover:border-[#D89682] bg-[#121010] text-left transition-all cursor-pointer"
+                    className="group relative h-56 overflow-hidden border border-[#D89682]/40 hover:border-[#D89682] bg-[#141110] text-left transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer"
                   >
-                    <img
+                    <SmartImage
                       src={cat.imageUrl || '/images/hero-luxury-atelier.jpg'}
                       alt={cat.name}
-                      loading="lazy"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover opacity-70 transition-transform duration-700 group-hover:scale-108"
+                      priority={idx < 3}
+                      shimmerVariant="dark"
+                      containerClassName="relative w-full h-full"
+                      className="w-full h-full object-cover opacity-70 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/45 to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/45 to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
                     <span className="absolute top-3 right-3 z-20 px-2.5 py-0.5 bg-gradient-to-r from-[#9E5B49] to-[#D89682] text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.16em] rounded-full">
                       Featured
@@ -144,19 +146,18 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
                     className="relative aspect-[16/10] w-full bg-[#181512] overflow-hidden cursor-pointer text-left"
                   >
                     {cat.imageUrl ? (
-                      <img
+                      <SmartImage
                         src={cat.imageUrl}
                         alt={cat.name}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
+                        shimmerVariant="dark"
+                        className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[#D89682]">
                         <Gift className="w-10 h-10" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
                     <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between">
                       <h2 className="font-display text-xl font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">

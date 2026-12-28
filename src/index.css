@@ -41,6 +41,13 @@
   h1, h2, h3 {
     text-wrap: balance;
   }
+
+  button,
+  a,
+  [role='button'],
+  summary {
+    touch-action: manipulation;
+  }
 }
 
 /* Deep Jet Black Surface with Soft Champagne-Peach Ambient Lighting */
@@ -215,19 +222,20 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
+  will-change: transform;
   background: linear-gradient(
     90deg,
     transparent 0%,
     rgba(255, 252, 245, 0.65) 50%,
     transparent 100%
   );
-  animation: mk-skeleton 1.5s ease-in-out infinite;
+  animation: mk-skeleton 1.35s ease-in-out infinite;
 }
 
 .mk-skeleton-dark {
   position: relative;
   overflow: hidden;
-  background-color: #181512;
+  background-color: #141110;
 }
 
 .mk-skeleton-dark::after {
@@ -235,13 +243,16 @@
   position: absolute;
   inset: 0;
   transform: translateX(-100%);
+  will-change: transform;
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(216, 150, 130, 0.14) 50%,
+    rgba(216, 150, 130, 0.12) 38%,
+    rgba(245, 199, 184, 0.2) 50%,
+    rgba(216, 150, 130, 0.12) 62%,
     transparent 100%
   );
-  animation: mk-skeleton 1.6s ease-in-out infinite;
+  animation: mk-skeleton 1.35s ease-in-out infinite;
 }
 
 /* Subtle gold hairline sheen */

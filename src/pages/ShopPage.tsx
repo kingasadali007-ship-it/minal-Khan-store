@@ -4,6 +4,7 @@ import { useStore } from '../context/StoreContext';
 import { ProductCard } from '../components/ProductCard';
 import { ProductSkeletonGrid } from '../components/MotionPrimitives';
 import { BannerLogoMark } from '../components/BannerLogoMark';
+import { SmartImage } from '../components/SmartImage';
 import { Product } from '../types';
 
 interface ShopPageProps {
@@ -211,13 +212,15 @@ export const ShopPage: React.FC<ShopPageProps> = ({
       <div className="relative bg-glossy-obsidian text-[#faf7f2] border-b border-[#D89682]/20 py-14 sm:py-20 overflow-hidden">
         {activeCategoryObj?.imageUrl && (
           <>
-            <img
+            <SmartImage
               src={activeCategoryObj.imageUrl}
               alt={activeCategoryObj.name}
-              referrerPolicy="no-referrer"
-              className="absolute inset-0 w-full h-full object-cover opacity-30"
+              priority
+              shimmerVariant="dark"
+              containerClassName="absolute inset-0"
+              className="w-full h-full object-cover opacity-30"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/80 via-[#0A0A0A]/75 to-[#0A0A0A]/95" />
+            <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/80 via-[#0A0A0A]/75 to-[#0A0A0A]/95 pointer-events-none" />
           </>
         )}
         <BannerLogoMark sizeOverride="sm" />
@@ -420,11 +423,12 @@ export const ShopPage: React.FC<ShopPageProps> = ({
         ) : (
           <div className="space-y-8">
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
-              {filteredProducts.slice(0, visibleCount).map((product) => (
+              {filteredProducts.slice(0, visibleCount).map((product, idx) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   variant="dark"
+                  priority={idx < 4}
                   onSelectProduct={onSelectProduct}
                   onInstantWhatsApp={onInstantWhatsApp}
                 />

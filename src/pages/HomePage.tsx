@@ -25,6 +25,7 @@ import { BrandLogo } from '../components/BrandLogo';
 import { AdBrandOverlay } from '../components/AdBrandOverlay';
 import { AdSenseUnit, AdUnitStatus } from '../components/AdSenseUnit';
 import { PaidAdBoxesSection } from '../components/PaidAdBoxesSection';
+import { SmartImage } from '../components/SmartImage';
 import { Product } from '../types';
 import { DEFAULT_SECONDARY_PROMOS, mergeHomepageSections } from '../utils/seedData';
 import {
@@ -345,16 +346,16 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectCategoryFilter(cat.name)}
-                        className="group w-full relative aspect-[4/5] overflow-hidden bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/70 transition-all text-left cursor-pointer"
+                        className="group w-full relative aspect-[4/5] overflow-hidden bg-[#141110] border border-[#D89682]/20 hover:border-[#D89682]/70 transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
                       >
-                        <img
+                        <SmartImage
                           src={cat.imageUrl || '/images/hero-luxury-atelier.jpg'}
                           alt={cat.name}
-                          loading="lazy"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                          priority={idx < 5}
+                          shimmerVariant="dark"
+                          className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent pointer-events-none" />
                         <BannerLogoMark compact positionOverride="top-left" />
                         {cat.isFeatured && (
                           <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 bg-gradient-to-r from-[#9E5B49] to-[#D89682] text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.14em] rounded-full">
@@ -438,6 +439,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <ProductCard
                         product={prod}
                         variant="dark"
+                        priority={idx < 4}
                         onSelectProduct={onSelectProduct}
                         onInstantWhatsApp={onInstantWhatsApp}
                       />
@@ -457,16 +459,16 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {secondaryPromos.map((card, idx) => (
                   <SectionReveal key={card.id} enabled={animEnabled} delay={idx * 0.06}>
-                    <div className="group relative min-h-[260px] sm:min-h-[300px] overflow-hidden border border-[#D89682]/25 hover:border-[#D89682]/65 transition-colors bg-[#121010] flex items-end">
+                    <div className="group relative min-h-[260px] sm:min-h-[300px] overflow-hidden border border-[#D89682]/25 hover:border-[#D89682]/65 transition-colors bg-[#141110] flex items-end">
                       <BannerLogoMark sizeOverride="sm" />
-                      <img
+                      <SmartImage
                         src={card.imageUrl || '/images/hero-custom-giftbox.jpg'}
                         alt={card.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="absolute inset-0 w-full h-full object-cover opacity-55 transition-transform duration-700 group-hover:scale-106"
+                        shimmerVariant="dark"
+                        containerClassName="absolute inset-0"
+                        className="w-full h-full object-cover opacity-55 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/96 via-[#0A0A0A]/65 to-[#0A0A0A]/25" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/96 via-[#0A0A0A]/65 to-[#0A0A0A]/25 pointer-events-none" />
                       <div className="relative z-10 p-6 sm:p-8 space-y-3 max-w-md">
                         <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
                           {card.eyebrow}
@@ -512,13 +514,13 @@ export const HomePage: React.FC<HomePageProps> = ({
             <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
             {promo.imageUrl && (
               <div className="absolute inset-0">
-                <img
+                <SmartImage
                   src={promo.imageUrl}
                   alt={promo.headline}
+                  shimmerVariant="dark"
                   className="w-full h-full object-cover opacity-35"
-                  referrerPolicy="no-referrer"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/55" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/55 pointer-events-none" />
               </div>
             )}
             <SectionReveal
@@ -620,13 +622,13 @@ export const HomePage: React.FC<HomePageProps> = ({
           >
             <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
             <div className="absolute inset-0">
-              <img
+              <SmartImage
                 src={sec.backgroundImageUrl || '/images/banner-bespoke-builder.jpg'}
                 alt="Build your bespoke box"
+                shimmerVariant="dark"
                 className="w-full h-full object-cover opacity-50"
-                referrerPolicy="no-referrer"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/80 to-[#0A0A0A]/35" />
+              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/80 to-[#0A0A0A]/35 pointer-events-none" />
             </div>
 
             <SectionReveal
@@ -768,16 +770,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectOccasionFilter(col.name)}
-                      className="group w-full relative aspect-[3/4] overflow-hidden bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/70 transition-all text-left cursor-pointer"
+                      className="group w-full relative aspect-[3/4] overflow-hidden bg-[#141110] border border-[#D89682]/20 hover:border-[#D89682]/70 transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
                     >
-                      <img
+                      <SmartImage
                         src={col.imageUrl}
                         alt={col.name}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
+                        shimmerVariant="dark"
+                        className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent pointer-events-none" />
                       <BannerLogoMark compact positionOverride="top-left" />
                       <div className="absolute bottom-4 left-4 right-4 space-y-1">
                         <span className="text-[10px] uppercase tracking-[0.2em] text-[#D89682] font-medium block">
@@ -985,12 +986,11 @@ export const HomePage: React.FC<HomePageProps> = ({
                     )}
                   </div>
                   {sponsored.imageUrl && (
-                    <div className="lg:col-span-5 h-56 sm:h-64 lg:h-full bg-[#181512]">
-                      <img
+                    <div className="lg:col-span-5 h-56 sm:h-64 lg:h-full bg-[#141110]">
+                      <SmartImage
                         src={sponsored.imageUrl}
                         alt={sponsored.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
+                        shimmerVariant="dark"
                         className="w-full h-full object-cover"
                       />
                     </div>
@@ -1082,15 +1082,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={post.id}
                     type="button"
                     onClick={() => setCurrentView('blogs')}
-                    className="group bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/65 overflow-hidden grid grid-cols-1 sm:grid-cols-12 text-left transition-colors cursor-pointer"
+                    className="group bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/65 overflow-hidden grid grid-cols-1 sm:grid-cols-12 text-left transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer"
                   >
-                    <div className="sm:col-span-5 h-52 sm:h-full bg-[#181512] overflow-hidden">
-                      <img
+                    <div className="sm:col-span-5 h-52 sm:h-full bg-[#141110] overflow-hidden">
+                      <SmartImage
                         src={post.imageUrl || '/images/og-minal-khan.jpg'}
                         alt={post.title}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        shimmerVariant="dark"
+                        className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     </div>
                     <div className="sm:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-4">
@@ -1228,10 +1227,24 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
+  const hasFeatured = orderedSections.some((sec) => sec.id === 'featured' && sec.isEnabled !== false);
+
   return (
     <div className="w-full bg-[#0A0A0A]">
-      {orderedSections.map((sec) => renderSection(sec))}
-      <PaidAdBoxesSection />
+      {orderedSections.map((sec) => {
+        const node = renderSection(sec);
+        if (!node) return null;
+        if (sec.id === 'featured') {
+          return (
+            <React.Fragment key="featured-with-ads">
+              {node}
+              <PaidAdBoxesSection />
+            </React.Fragment>
+          );
+        }
+        return node;
+      })}
+      {!hasFeatured && <PaidAdBoxesSection />}
     </div>
   );
 };

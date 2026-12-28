@@ -18,6 +18,7 @@ import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../components/ToastProvider';
 import { ProductCard } from '../components/ProductCard';
+import { SmartImage } from '../components/SmartImage';
 
 interface ProductDetailPageProps {
   product: Product;
@@ -214,16 +215,16 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
               className="relative aspect-[4/5] w-full overflow-hidden bg-[#141210] border border-[#D89682]/25 cursor-zoom-in"
             >
               {currentImg ? (
-                <img
+                <SmartImage
                   src={currentImg}
                   alt={product.imageAlt?.trim() || product.name}
-                  decoding="async"
-                  referrerPolicy="no-referrer"
+                  priority
+                  shimmerVariant="dark"
                   style={{
                     transformOrigin: zoomOrigin,
                     transform: isZooming ? 'scale(1.6)' : 'scale(1)',
                   }}
-                  className="w-full h-full object-cover transition-transform duration-200 ease-out"
+                  className="w-full h-full object-cover transform-gpu transition-transform duration-200 ease-out"
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-[#D89682]">
@@ -255,11 +256,12 @@ export const ProductDetailPage: React.FC<ProductDetailPageProps> = ({
                         : 'border-white/10 opacity-65 hover:opacity-100'
                     }`}
                   >
-                    <img
+                    <SmartImage
                       src={img}
                       alt={`${product.name} ${i + 1}`}
+                      priority={i < 4}
+                      shimmerVariant="dark"
                       className="w-full h-full object-cover"
-                      referrerPolicy="no-referrer"
                     />
                   </button>
                 ))}

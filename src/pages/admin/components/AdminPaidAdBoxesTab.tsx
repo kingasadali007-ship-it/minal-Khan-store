@@ -31,6 +31,7 @@ import { useToast } from '../../../components/ToastProvider';
 import { processAndCompressImage } from '../../../utils/imageUtils';
 import { PAID_AD_SLOTS_UPDATED_EVENT } from '../../../components/PaidAdBoxesSection';
 import { AdBrandOverlay } from '../../../components/AdBrandOverlay';
+import { MkMonogramIcon } from '../../../components/MkMonogramIcon';
 
 const SLOT_NUMBERS: Array<1 | 2 | 3 | 4 | 5 | 6> = [1, 2, 3, 4, 5, 6];
 
@@ -697,9 +698,9 @@ export const AdminPaidAdBoxesTab: React.FC = () => {
                       className="w-full h-full object-cover"
                     />
                   ) : (
-                    <div className="text-center space-y-1">
-                      <Crown className="w-7 h-7 text-[#D89682]/60 mx-auto" />
-                      <p className="text-[10px] text-[#e8dfd0]/50 uppercase tracking-widest">
+                    <div className="text-center space-y-1.5">
+                      <MkMonogramIcon className="w-12 h-12 mx-auto" />
+                      <p className="text-[10px] text-[#e8dfd0]/60 uppercase tracking-widest">
                         Upload 16:9 Banner
                       </p>
                     </div>

@@ -4,18 +4,21 @@ import { Heart, ShoppingBag, Check, Gift } from 'lucide-react';
 import { Product } from '../types';
 import { useStore } from '../context/StoreContext';
 import { useToast } from './ToastProvider';
+import { SmartImage } from './SmartImage';
 
 interface ProductCardProps {
   product: Product;
   onSelectProduct: (product: Product) => void;
   onInstantWhatsApp: (product: Product) => void;
   variant?: 'dark' | 'light';
+  priority?: boolean;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   onSelectProduct,
   variant = 'dark',
+  priority = false,
 }) => {
   const { addToCart, toggleWishlist, isInWishlist } = useStore();
   const { showToast } = useToast();
@@ -54,9 +57,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   return (
     <motion.article
       whileHover={{ y: -3 }}
-      transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
       onClick={() => onSelectProduct(product)}
-      className={`group flex flex-col cursor-pointer transition-colors duration-300 border ${
+      className={`group flex flex-col cursor-pointer transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation border ${
         isDark
           ? 'bg-[#121010] border-[#D89682]/18 hover:border-[#D89682]/60'
           : 'bg-white border-[#e6dcc8] hover:border-[#D89682]'
@@ -65,17 +68,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* 4:5 Studio Image Frame */}
       <div
         className={`relative aspect-[4/5] w-full overflow-hidden ${
-          isDark ? 'bg-[#181512]' : 'bg-[#f2ece0]'
+          isDark ? 'bg-[#141110]' : 'bg-[#f2ece0]'
         }`}
       >
         {product.imageUrl ? (
-          <img
+          <SmartImage
             src={product.imageUrl}
             alt={product.imageAlt?.trim() || product.name}
-            loading="lazy"
-            decoding="async"
-            referrerPolicy="no-referrer"
-            className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-106"
+            priority={priority}
+            shimmerVariant={isDark ? 'dark' : 'light'}
+            className="w-full h-full object-cover object-center transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-[#141210] text-[#D89682]">
@@ -105,7 +107,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           type="button"
           onClick={handleWish}
           aria-label={wishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
-          className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xs transition-colors cursor-pointer ${
+          className={`absolute top-3 right-3 w-8 h-8 rounded-full flex items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,border-color,color,transform] duration-150 active:scale-90 cursor-pointer touch-manipulation ${
             wishlisted
               ? 'bg-[#D89682] text-[#0A0A0A]'
               : 'bg-[#0A0A0A]/65 text-[#faf7f2] border border-white/15 hover:border-[#D89682] hover:text-[#D89682]'
@@ -179,7 +181,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             type="button"
             disabled={isOutOfStock}
             onClick={handleAdd}
-            className={`w-full py-2.5 px-3 text-[11px] font-bold uppercase tracking-[0.18em] flex items-center justify-center gap-2 transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap ${
+            className={`w-full py-2.5 px-3 text-[11px] font-bold uppercase tracking-[0.18em] flex items-center justify-center gap-2 transform-gpu transition-[background-color,color,border-color,transform] duration-150 active:scale-[0.97] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed whitespace-nowrap touch-manipulation ${
               justAdded
                 ? 'bg-[#D89682] text-[#0A0A0A] border border-[#D89682]'
                 : isDark

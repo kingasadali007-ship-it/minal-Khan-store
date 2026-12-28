@@ -1,5 +1,4 @@
 import React, { useState, useEffect, Suspense, lazy } from 'react';
-import { AnimatePresence } from 'motion/react';
 import { LanguageProvider } from './context/LanguageContext';
 import { AuthProvider } from './context/AuthContext';
 import { StoreProvider, useStore } from './context/StoreContext';
@@ -280,9 +279,8 @@ function AppContent() {
       />
 
       <main className="flex-1 w-full max-w-full overflow-x-hidden">
-        <AnimatePresence mode="wait">
-          <PageTransition viewKey={currentView} enabled={pageTransitionsEnabled}>
-            <Suspense fallback={RouteFallback}>
+        <PageTransition viewKey={currentView} enabled={pageTransitionsEnabled}>
+          <Suspense fallback={RouteFallback}>
             {currentView === 'home' && (
               <HomePage
                 setCurrentView={navigateToView}
@@ -366,8 +364,7 @@ function AppContent() {
             {currentView === 'privacy' && <PrivacyPolicyPage />}
             {currentView === 'terms' && <TermsDeliveryPage />}
             </Suspense>
-          </PageTransition>
-        </AnimatePresence>
+        </PageTransition>
       </main>
 
       <Footer setCurrentView={navigateToView} />

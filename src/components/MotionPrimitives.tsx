@@ -18,7 +18,7 @@ export const SectionReveal: React.FC<SectionRevealProps> = ({
   className = '',
   delay = 0,
   enabled = true,
-  yOffset = 22,
+  yOffset = 14,
 }) => {
   if (!enabled) {
     return <div className={className}>{children}</div>;
@@ -28,9 +28,9 @@ export const SectionReveal: React.FC<SectionRevealProps> = ({
     <motion.div
       initial={{ opacity: 0, y: yOffset }}
       whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true, amount: 0.12 }}
-      transition={{ duration: 0.58, delay, ease: [0.22, 1, 0.36, 1] }}
-      className={className}
+      viewport={{ once: true, amount: 'some' }}
+      transition={{ duration: 0.28, delay: Math.min(delay, 0.12), ease: [0.22, 1, 0.36, 1] }}
+      className={`will-change-[transform,opacity] ${className}`}
     >
       {children}
     </motion.div>
@@ -55,10 +55,10 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
   return (
     <motion.div
       key={viewKey}
-      initial={{ opacity: 0, y: 10 }}
+      initial={{ opacity: 0.92, y: 6 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: -6 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+      className="will-change-[transform,opacity]"
     >
       {children}
     </motion.div>

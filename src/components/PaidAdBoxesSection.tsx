@@ -1,10 +1,12 @@
 import React, { useEffect, useState } from 'react';
 import { collection, getDocs, limit, query } from 'firebase/firestore';
-import { ArrowUpRight, Crown, MessageCircle } from 'lucide-react';
+import { ArrowUpRight, MessageCircle } from 'lucide-react';
 import { db } from '../firebase/config';
 import { PaidAdSlot } from '../types';
 import { useStore } from '../context/StoreContext';
 import { AdBrandOverlay } from './AdBrandOverlay';
+import { MkMonogramIcon } from './MkMonogramIcon';
+import { SmartImage } from './SmartImage';
 
 export const PAID_AD_SLOTS_CACHE_KEY = 'mk_paid_ad_slots_v1';
 export const PAID_AD_SLOTS_UPDATED_EVENT = 'mk-paid-ad-slots-updated';
@@ -145,14 +147,12 @@ export const PaidAdBoxesSection: React.FC = () => {
             if (hasLiveCreative && slot) {
               const cardContent = (
                 <>
-                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141210]">
-                    <img
+                  <div className="relative aspect-[16/9] w-full overflow-hidden bg-[#141110]">
+                    <SmartImage
                       src={slot.bannerImageUrl}
                       alt={`${slot.advertiserName} — Sponsored`}
-                      loading="lazy"
-                      decoding="async"
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                      shimmerVariant="dark"
+                      className="w-full h-full object-cover object-center transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                     />
                     <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/80 via-transparent to-[#0A0A0A]/35 pointer-events-none" />
                     <AdBrandOverlay label="Sponsored" />
@@ -212,7 +212,7 @@ export const PaidAdBoxesSection: React.FC = () => {
               >
                 <div className="relative aspect-[16/9] w-full bg-gradient-to-br from-[#161010] via-[#0A0A0A] to-[#1a110f] flex flex-col items-center justify-center p-5 text-center border-b border-[#D89682]/30">
                   <AdBrandOverlay label="Sponsored" />
-                  <Crown className="w-7 h-7 text-[#D89682]/65 mb-2" />
+                  <MkMonogramIcon className="w-12 h-12 sm:w-14 sm:h-14 mb-2.5 drop-shadow-[0_4px_16px_rgba(245,199,184,0.22)]" />
                   <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#F5C7B8]">
                     It&apos;s My Earning
                   </p>

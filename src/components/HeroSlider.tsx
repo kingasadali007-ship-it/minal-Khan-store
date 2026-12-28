@@ -5,6 +5,7 @@ import { useStore } from '../context/StoreContext';
 import { INITIAL_HERO_BANNERS } from '../utils/seedData';
 import { HeroBanner } from '../types';
 import { BannerLogoMark } from './BannerLogoMark';
+import { SmartImage } from './SmartImage';
 
 interface HeroSliderProps {
   onNavigate: (view: string) => void;
@@ -84,20 +85,22 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
               ? { opacity: 0, x: direction > 0 ? '-6%' : '6%' }
               : { opacity: 0 }
           }
-          transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0"
+          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+          className="absolute inset-0 will-change-[transform,opacity]"
         >
-          <img
+          <SmartImage
             src={activeBanner.imageUrl || '/images/hero-luxury-atelier.jpg'}
             alt={activeBanner.title}
-            className={`w-full h-full object-cover object-center ${
+            priority
+            shimmerVariant="dark"
+            containerClassName="relative w-full h-full bg-[#0A0A0A]"
+            className={`w-full h-full object-cover object-center transform-gpu ${
               animationsEnabled && transitionStyle === 'kenburns' ? 'animate-kenburns' : ''
             }`}
-            referrerPolicy="no-referrer"
           />
           {/* Deep Luxury Obsidian Scrim for crisp WCAG contrast */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/72 to-[#0A0A0A]/18" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-[#0A0A0A]/45" />
+          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/72 to-[#0A0A0A]/18 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-[#0A0A0A]/45 pointer-events-none" />
         </motion.div>
       </AnimatePresence>
 
@@ -115,14 +118,14 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
         className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
         style={{ perspective: '900px' }}
       >
-        <AnimatePresence mode="wait">
+        <AnimatePresence initial={false}>
           <motion.div
             key={`content-${activeBanner.id}`}
-            initial={animationsEnabled ? { opacity: 0, y: 24, rotateX: 12 } : false}
-            animate={{ opacity: 1, y: 0, rotateX: 0 }}
-            exit={animationsEnabled ? { opacity: 0, y: -14, rotateX: -6 } : undefined}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-2xl space-y-6"
+            initial={animationsEnabled ? { opacity: 0, y: 14 } : false}
+            animate={{ opacity: 1, y: 0 }}
+            exit={animationsEnabled ? { opacity: 0, y: -8 } : undefined}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+            className="max-w-2xl space-y-6 will-change-[transform,opacity]"
           >
             {activeBanner.badge && (
               <div className="flex items-center gap-3 text-[#D89682] text-[11px] font-semibold uppercase tracking-[0.28em]">
@@ -145,7 +148,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
                 onClick={() => handleCtaClick(activeBanner.ctaLink)}
                 className={`${
                   anim?.goldShimmer !== false ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                } px-9 py-3.5 text-[12px] font-bold tracking-[0.2em] uppercase inline-flex items-center justify-center gap-2.5 shadow-2xl transition-transform hover:-translate-y-0.5 active:translate-y-0 cursor-pointer whitespace-nowrap`}
+                } px-9 py-3.5 text-[12px] font-bold tracking-[0.2em] uppercase inline-flex items-center justify-center gap-2.5 shadow-2xl transform-gpu transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap touch-manipulation`}
               >
                 <span>{activeBanner.ctaText || 'Explore Collection'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -154,7 +157,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('box-builder')}
-                className="px-8 py-3.5 bg-transparent hover:bg-[#faf7f2]/10 text-[#faf7f2] font-semibold text-[12px] tracking-[0.18em] uppercase border border-[#faf7f2]/35 hover:border-[#D89682] transition-colors inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
+                className="px-8 py-3.5 bg-transparent hover:bg-[#faf7f2]/10 text-[#faf7f2] font-semibold text-[12px] tracking-[0.18em] uppercase border border-[#faf7f2]/35 hover:border-[#D89682] transform-gpu transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap touch-manipulation"
               >
                 <span>Build Your Box</span>
               </button>
@@ -169,7 +172,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={prevSlide}
-            className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
             aria-label="Previous slide"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -177,7 +180,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={nextSlide}
-            className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transition-colors cursor-pointer"
+            className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
             aria-label="Next slide"
           >
             <ChevronRight className="w-5 h-5" />

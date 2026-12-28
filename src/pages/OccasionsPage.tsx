@@ -3,6 +3,7 @@ import { ArrowRight, Gift } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { SectionReveal } from '../components/MotionPrimitives';
 import { BannerLogoMark } from '../components/BannerLogoMark';
+import { SmartImage } from '../components/SmartImage';
 
 interface OccasionsPageProps {
   onSelectOccasion: (occasionName: string) => void;
@@ -39,23 +40,23 @@ export const OccasionsPage: React.FC<OccasionsPageProps> = ({ onSelectOccasion }
                 <button
                   type="button"
                   onClick={() => onSelectOccasion(occ.name)}
-                  className="group w-full h-full bg-white rounded-2xl border border-[#e6dcc8] hover:border-[#D89682] overflow-hidden text-left shadow-xs hover:shadow-xl transition-all flex flex-col cursor-pointer"
+                  className="group w-full h-full bg-white rounded-2xl border border-[#e6dcc8] hover:border-[#D89682] overflow-hidden text-left shadow-xs hover:shadow-xl transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation flex flex-col cursor-pointer"
                 >
-                  <div className="relative aspect-[16/10] w-full bg-[#141210] overflow-hidden">
+                  <div className="relative aspect-[16/10] w-full bg-[#141110] overflow-hidden">
                     {occ.imageUrl ? (
-                      <img
+                      <SmartImage
                         src={occ.imageUrl}
                         alt={occ.name}
-                        loading="lazy"
-                        referrerPolicy="no-referrer"
-                        className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-108"
+                        priority={idx < 3}
+                        shimmerVariant="dark"
+                        className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center text-[#D89682]">
                         <Gift className="w-10 h-10" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
                     <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between">
                       <div>
