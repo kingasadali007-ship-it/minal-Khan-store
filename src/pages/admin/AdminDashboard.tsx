@@ -204,12 +204,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
 
   // One-time customers directory fetch when user visits Customers tab
   useEffect(() => {
-    if (activeTab === 'customers' && !customersLoadedRef.current && adminPinVerified) {
+    if (activeTab === 'customers' && !customersLoadedRef.current && isFirebaseAdmin && adminPinVerified) {
       customersLoadedRef.current = true;
       setCustomersLoading(true);
       loadCustomersDirectory().finally(() => setCustomersLoading(false));
     }
-  }, [activeTab, adminPinVerified, loadCustomersDirectory]);
+  }, [activeTab, isFirebaseAdmin, adminPinVerified, loadCustomersDirectory]);
 
   // Derived metrics (MUST run before any early return)
   const kpis = useMemo(() => {
@@ -240,8 +240,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
     return orders.filter((o) => o.orderStatus === orderStatusFilter);
   }, [orders, orderStatusFilter]);
 
-  // Enforce two-step Admin Password + separate PIN gate before showing the dashboard
-  if (!adminPinVerified) {
+  // Enforce verified Firebase Google admin login + Firestore Security PIN gate before showing dashboard
+  if (!isFirebaseAdmin || !adminPinVerified) {
     return <AdminSecurityGate onExitAdmin={onExitAdmin} />;
   }
 

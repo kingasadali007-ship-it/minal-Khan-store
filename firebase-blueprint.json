@@ -214,6 +214,20 @@
         "updatedAt": { "type": "string" }
       },
       "required": ["slotNumber", "advertiserName", "price", "paymentReceived", "paymentStatus", "createdAt"]
+    },
+    "AdminSecurityPin": {
+      "title": "AdminSecurityPin",
+      "description": "Salted PBKDF2-SHA256 hash of the admin security PIN (strictly admin-only)",
+      "type": "object",
+      "properties": {
+        "pinHash": { "type": "string", "minLength": 64, "maxLength": 64, "pattern": "^[a-f0-9]+$" },
+        "pinSalt": { "type": "string", "minLength": 32, "maxLength": 32, "pattern": "^[a-f0-9]+$" },
+        "iterations": { "type": "number" },
+        "algorithm": { "type": "string", "enum": ["PBKDF2-SHA256"] },
+        "updatedAt": { "type": "string" },
+        "updatedBy": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["pinHash", "pinSalt", "iterations", "algorithm", "updatedAt", "updatedBy"]
     }
   },
   "firestore": {
@@ -231,6 +245,7 @@
     "/admins/{adminId}": { "schema": "UserProfile", "description": "Admin directory" },
     "/newsletter_subscribers/{subId}": { "schema": "NewsletterSubscriber", "description": "Newsletter email subscribers" },
     "/paid_ad_slots/{slotId}": { "schema": "PaidAdSlot", "description": "Six homepage paid advertising slots (public display)" },
-    "/paid_ad_records/{recordId}": { "schema": "PaidAdRecord", "description": "Private advertiser payment records (admin only)" }
+    "/paid_ad_records/{recordId}": { "schema": "PaidAdRecord", "description": "Private advertiser payment records (admin only)" },
+    "/admin_security/{docId}": { "schema": "AdminSecurityPin", "description": "Admin security PIN hash configuration (admin only)" }
   }
 }

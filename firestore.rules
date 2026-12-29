@@ -42,6 +42,17 @@ service cloud.firestore {
         && data.orderStatus is string && data.orderStatus in ['Payment Pending', 'New'];
     }
 
+    function isValidAdminSecurityPin(data) {
+      return data.keys().hasAll(['pinHash', 'pinSalt', 'iterations', 'algorithm', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['pinHash', 'pinSalt', 'iterations', 'algorithm', 'updatedAt', 'updatedBy'])
+        && data.pinHash is string && data.pinHash.size() == 64 && data.pinHash.matches('^[a-f0-9]+$')
+        && data.pinSalt is string && data.pinSalt.size() == 32 && data.pinSalt.matches('^[a-f0-9]+$')
+        && data.iterations is number && data.iterations >= 100000 && data.iterations <= 500000
+        && data.algorithm is string && data.algorithm == 'PBKDF2-SHA256'
+        && data.updatedAt == request.time
+        && data.updatedBy is string && data.updatedBy == request.auth.uid;
+    }
+
     // Public catalog collections: anyone can read; only authorized admins can modify
     match /products/{productId} {
       allow read: if true;
@@ -144,6 +155,29 @@ service cloud.firestore {
     // Advertiser payment & financial records — strictly admin-only
     match /paid_ad_records/{recordId} {
       allow read, create, update, delete: if isAdmin() && isValidId(recordId);
+    }
+
+    // Admin Security PIN configuration (salted PBKDF2-SHA256 hash — strictly admin-only)
+    match /admin_security/{docId} {
+      allow get: if isAdmin() && isValidId(docId) && docId == 'pin_config';
+      allow list: if false;
+      allow create: if isAdmin()
+        && isValidId(docId)
+        && docId == 'pin_config'
+        && isValidAdminSecurityPin(request.resource.data);
+      allow update: if isAdmin()
+        && isValidId(docId)
+        && docId == 'pin_config'
+        && isValidAdminSecurityPin(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'pinHash',
+          'pinSalt',
+          'iterations',
+          'algorithm',
+          'updatedAt',
+          'updatedBy'
+        ]);
+      allow delete: if isAdmin() && isValidId(docId) && docId == 'pin_config';
     }
   }
 }
