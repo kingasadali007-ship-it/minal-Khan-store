@@ -19,19 +19,24 @@ import {
   ADMIN_PIN_COLLECTION,
   ADMIN_PIN_DOC_ID,
   ADMIN_PIN_DOC_PATH,
-  StoredAdminPinConfig,
-  createSaltedPinHash,
-  verifySaltedPinHash,
+  StoredAdminSecurityConfig,
+  createSaltedCredentialsHash,
+  verifySaltedCredentialsHash,
+  isValidPasswordFormat,
   isValidPinFormat,
-  isValidStoredPinConfig,
+  isValidStoredSecurityConfig,
   OperationType,
   handleFirestoreError,
 } from '../utils/adminSecurity';
 
+export type AdminAuthMode = 'server' | 'firebase';
+
 export interface AdminAuthStatus {
+  mode: AdminAuthMode;
   isConfigured: boolean;
   envManaged: boolean;
   sessionValid: boolean;
+  requiresGoogleAuth?: boolean;
   error?: string;
 }
 
@@ -43,13 +48,19 @@ interface AuthContextType {
   isFirebaseAdmin: boolean;
   adminEmail: string;
   adminPinVerified: boolean;
+  adminAuthToken: string | null;
   adminAuthStatus: AdminAuthStatus | null;
   adminPinLockoutUntil: number | null;
   refreshAdminAuthStatus: () => Promise<AdminAuthStatus | null>;
-  setupAdminPin: (pin: string) => Promise<{ ok: boolean; error?: string }>;
-  verifyAdminPin: (pin: string) => Promise<{ ok: boolean; error?: string; attemptsLeft?: number }>;
-  changeAdminPin: (currentPin: string, newPin: string) => Promise<{ ok: boolean; error?: string }>;
-  reverifyGoogleForPinReset: () => Promise<{ ok: boolean; error?: string }>;
+  setupAdminCredentials: (password: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
+  loginAdminCredentials: (password: string, pin: string) => Promise<{ ok: boolean; error?: string }>;
+  changeAdminCredentials: (
+    currentPassword: string,
+    currentPin: string,
+    newPassword: string,
+    newPin: string
+  ) => Promise<{ ok: boolean; error?: string }>;
+  reverifyGoogleForCredentialReset: () => Promise<{ ok: boolean; error?: string }>;
   exitAdminKeyMode: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
@@ -65,9 +76,9 @@ interface AuthContextType {
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const ADMIN_EMAIL = 'kingasadali007@gmail.com';
-const MAX_PIN_ATTEMPTS = 5;
-const PIN_LOCKOUT_MS = 5 * 60 * 1000; // 5 minutes
-const PIN_LOCKOUT_STORAGE_KEY = 'mk_admin_pin_lockout';
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 5 * 60 * 1000;
+const LOCKOUT_STORAGE_KEY = 'mk_admin_creds_lockout';
 
 interface LockoutState {
   attempts: number;
@@ -76,13 +87,13 @@ interface LockoutState {
 
 function readLockoutState(): LockoutState {
   try {
-    const raw = sessionStorage.getItem(PIN_LOCKOUT_STORAGE_KEY);
+    const raw = sessionStorage.getItem(LOCKOUT_STORAGE_KEY);
     if (!raw) return { attempts: 0, lockedUntil: 0 };
     const parsed = JSON.parse(raw) as Partial<LockoutState>;
     const attempts = Number(parsed.attempts) || 0;
     const lockedUntil = Number(parsed.lockedUntil) || 0;
     if (lockedUntil > 0 && Date.now() >= lockedUntil) {
-      sessionStorage.removeItem(PIN_LOCKOUT_STORAGE_KEY);
+      sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
       return { attempts: 0, lockedUntil: 0 };
     }
     return { attempts, lockedUntil };
@@ -94,9 +105,9 @@ function readLockoutState(): LockoutState {
 function writeLockoutState(state: LockoutState): void {
   try {
     if (state.attempts === 0 && state.lockedUntil === 0) {
-      sessionStorage.removeItem(PIN_LOCKOUT_STORAGE_KEY);
+      sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
     } else {
-      sessionStorage.setItem(PIN_LOCKOUT_STORAGE_KEY, JSON.stringify(state));
+      sessionStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify(state));
     }
   } catch {
     // ignore storage errors
@@ -108,7 +119,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [userProfile, setUserProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState(true);
 
-  // Admin PIN verification kept strictly in React memory (never persisted to localStorage)
+  // Admin Password + separate PIN session kept strictly in React memory (never localStorage)
+  const [adminAuthToken, setAdminAuthToken] = useState<string | null>(null);
   const [adminPinVerified, setAdminPinVerified] = useState<boolean>(false);
   const [adminAuthStatus, setAdminAuthStatus] = useState<AdminAuthStatus | null>(null);
   const [adminPinLockoutUntil, setAdminPinLockoutUntil] = useState<number | null>(() => {
@@ -116,9 +128,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return state.lockedUntil > Date.now() ? state.lockedUntil : null;
   });
 
-  const cachedPinConfigRef = useRef<StoredAdminPinConfig | null>(null);
+  const cachedCredsRef = useRef<StoredAdminSecurityConfig | null>(null);
   const fetchingUidRef = useRef<string | null>(null);
   const activeUidRef = useRef<string | null>(null);
+  const adminAuthTokenRef = useRef<string | null>(null);
+  adminAuthTokenRef.current = adminAuthToken;
 
   // Purge any legacy client-side admin bypass flag from older builds
   useEffect(() => {
@@ -171,12 +185,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     const unsubscribe = onAuthStateChanged(auth, async (currentUser) => {
-      // Reset in-memory admin PIN lock whenever the signed-in account changes
       if (activeUidRef.current !== (currentUser?.uid ?? null)) {
         activeUidRef.current = currentUser?.uid ?? null;
-        cachedPinConfigRef.current = null;
-        setAdminPinVerified(false);
-        setAdminAuthStatus(null);
+        cachedCredsRef.current = null;
+        if (!adminAuthTokenRef.current) {
+          setAdminPinVerified(false);
+        }
       }
 
       setUser(currentUser);
@@ -190,86 +204,184 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return () => unsubscribe();
   }, []);
 
-  const loadPinConfigFromFirestore = useCallback(async (): Promise<{
+  const loadCredsFromFirestore = useCallback(async (): Promise<{
     exists: boolean;
-    config: StoredAdminPinConfig | null;
+    hasPassword: boolean;
+    config: StoredAdminSecurityConfig | null;
   }> => {
     try {
-      const pinDocRef = doc(db, ADMIN_PIN_COLLECTION, ADMIN_PIN_DOC_ID);
+      const docRef = doc(db, ADMIN_PIN_COLLECTION, ADMIN_PIN_DOC_ID);
       firestoreTracker.logRead({
         collection: ADMIN_PIN_COLLECTION,
         operation: 'getDoc',
-        caller: 'AuthContext:loadPinConfig',
+        caller: 'AuthContext:loadAdminSecurityConfig',
         docCount: 1,
       });
-      const snap = await getDoc(pinDocRef);
+      const snap = await getDoc(docRef);
       if (!snap.exists()) {
-        cachedPinConfigRef.current = null;
-        return { exists: false, config: null };
+        cachedCredsRef.current = null;
+        return { exists: false, hasPassword: false, config: null };
       }
       const raw = snap.data();
-      if (!isValidStoredPinConfig(raw)) {
-        cachedPinConfigRef.current = null;
-        return { exists: false, config: null };
+      if (!isValidStoredSecurityConfig(raw)) {
+        cachedCredsRef.current = null;
+        return { exists: false, hasPassword: false, config: null };
       }
-      const config: StoredAdminPinConfig = {
+      const config: StoredAdminSecurityConfig = {
+        passwordHash: raw.passwordHash,
+        passwordSalt: raw.passwordSalt,
         pinHash: raw.pinHash,
         pinSalt: raw.pinSalt,
         iterations: raw.iterations,
         algorithm: raw.algorithm,
       };
-      cachedPinConfigRef.current = config;
-      return { exists: true, config };
+      cachedCredsRef.current = config;
+      return {
+        exists: true,
+        hasPassword: Boolean(config.passwordHash && config.passwordSalt),
+        config,
+      };
     } catch (err) {
       handleFirestoreError(err, OperationType.GET, ADMIN_PIN_DOC_PATH);
     }
   }, []);
 
-  const refreshAdminAuthStatus = useCallback(async (): Promise<AdminAuthStatus | null> => {
-    if (!auth.currentUser || !isFirebaseAdmin) {
-      cachedPinConfigRef.current = null;
-      setAdminPinVerified(false);
-      setAdminAuthStatus(null);
+  const probeServerAuthStatus = useCallback(async (): Promise<AdminAuthStatus | null> => {
+    try {
+      const res = await fetch('/api/admin/auth/status', {
+        headers: adminAuthToken ? { Authorization: `Bearer ${adminAuthToken}` } : {},
+      });
+      const contentType = res.headers.get('content-type') || '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        return null;
+      }
+      const data = (await res.json()) as {
+        isConfigured?: boolean;
+        envManaged?: boolean;
+        sessionValid?: boolean;
+      };
+      if (typeof data.isConfigured !== 'boolean') return null;
+      return {
+        mode: 'server',
+        isConfigured: data.isConfigured,
+        envManaged: Boolean(data.envManaged),
+        sessionValid: Boolean(data.sessionValid),
+      };
+    } catch {
       return null;
+    }
+  }, [adminAuthToken]);
+
+  const refreshAdminAuthStatus = useCallback(async (): Promise<AdminAuthStatus | null> => {
+    // 1. Prefer backend server verification when running on a Node/Express host
+    const serverStatus = await probeServerAuthStatus();
+    if (serverStatus) {
+      setAdminAuthStatus(serverStatus);
+      if (!serverStatus.sessionValid && adminPinVerified && adminAuthToken) {
+        setAdminPinVerified(false);
+        setAdminAuthToken(null);
+      }
+      return serverStatus;
+    }
+
+    // 2. Static host (e.g. minalkhan.store): fall back to Firebase-protected Password + PIN verification
+    const currentUser = auth.currentUser;
+    const verifiedAdmin = Boolean(
+      currentUser &&
+        currentUser.emailVerified &&
+        currentUser.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+    );
+
+    if (!verifiedAdmin) {
+      const fallbackStatus: AdminAuthStatus = {
+        mode: 'firebase',
+        isConfigured: true,
+        envManaged: false,
+        sessionValid: false,
+        requiresGoogleAuth: true,
+      };
+      setAdminAuthStatus(fallbackStatus);
+      setAdminPinVerified(false);
+      return fallbackStatus;
     }
 
     try {
-      const { exists } = await loadPinConfigFromFirestore();
+      const { exists, hasPassword } = await loadCredsFromFirestore();
       const status: AdminAuthStatus = {
-        isConfigured: exists,
+        mode: 'firebase',
+        isConfigured: exists && hasPassword,
         envManaged: false,
         sessionValid: adminPinVerified,
+        requiresGoogleAuth: false,
       };
       setAdminAuthStatus(status);
       return status;
     } catch (err) {
       const message =
         err instanceof Error && err.message.includes('Missing or insufficient permissions')
-          ? 'Your Google account does not have permission to access admin security settings.'
-          : 'Could not read admin security settings from Firestore. Please check your connection and try again.';
+          ? 'Your Google account does not have permission to read admin security settings.'
+          : 'Could not read admin security settings from Firestore. Please check your connection and retry.';
       const status: AdminAuthStatus = {
+        mode: 'firebase',
         isConfigured: false,
         envManaged: false,
         sessionValid: false,
+        requiresGoogleAuth: false,
         error: message,
       };
       setAdminAuthStatus(status);
       return status;
     }
-  }, [isFirebaseAdmin, adminPinVerified, loadPinConfigFromFirestore]);
+  }, [probeServerAuthStatus, adminPinVerified, adminAuthToken, loadCredsFromFirestore]);
 
-  const setupAdminPin = useCallback(
-    async (pin: string): Promise<{ ok: boolean; error?: string }> => {
-      if (!auth.currentUser || !isFirebaseAdmin) {
-        return { ok: false, error: 'Please sign in with your authorized Google admin account first.' };
+  const setupAdminCredentials = useCallback(
+    async (password: string, pin: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!isValidPasswordFormat(password)) {
+        return { ok: false, error: 'Admin password must be at least 8 characters long.' };
       }
       if (!isValidPinFormat(pin)) {
-        return { ok: false, error: 'Security PIN must be 4 to 6 digits.' };
+        return { ok: false, error: 'Admin PIN must be 4 to 6 digits.' };
       }
+
+      if (adminAuthStatus?.mode === 'server') {
+        try {
+          const res = await fetch('/api/admin/auth/setup', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password, pin }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return { ok: false, error: data.error || 'Could not save admin credentials.' };
+          }
+          setAdminAuthToken(data.token);
+          setAdminPinVerified(true);
+          setAdminAuthStatus({
+            mode: 'server',
+            isConfigured: true,
+            envManaged: false,
+            sessionValid: true,
+          });
+          return { ok: true };
+        } catch {
+          return { ok: false, error: 'Unable to reach authentication server.' };
+        }
+      }
+
+      // Firebase-backed static host mode (minalkhan.store)
+      if (!auth.currentUser || !isFirebaseAdmin) {
+        return {
+          ok: false,
+          error: `Please sign in with your authorized Google admin account (${ADMIN_EMAIL}) first.`,
+        };
+      }
+
       try {
-        const hashed = await createSaltedPinHash(pin);
-        const pinDocRef = doc(db, ADMIN_PIN_COLLECTION, ADMIN_PIN_DOC_ID);
-        await setDoc(pinDocRef, {
+        const hashed = await createSaltedCredentialsHash(password, pin);
+        const docRef = doc(db, ADMIN_PIN_COLLECTION, ADMIN_PIN_DOC_ID);
+        await setDoc(docRef, {
+          passwordHash: hashed.passwordHash,
+          passwordSalt: hashed.passwordSalt,
           pinHash: hashed.pinHash,
           pinSalt: hashed.pinSalt,
           iterations: hashed.iterations,
@@ -277,35 +389,74 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           updatedAt: serverTimestamp(),
           updatedBy: auth.currentUser.uid,
         });
-        cachedPinConfigRef.current = hashed;
+        cachedCredsRef.current = hashed;
         writeLockoutState({ attempts: 0, lockedUntil: 0 });
         setAdminPinLockoutUntil(null);
         setAdminPinVerified(true);
-        setAdminAuthStatus({ isConfigured: true, envManaged: false, sessionValid: true });
+        setAdminAuthStatus({
+          mode: 'firebase',
+          isConfigured: true,
+          envManaged: false,
+          sessionValid: true,
+          requiresGoogleAuth: false,
+        });
         return { ok: true };
       } catch (err) {
-        console.error('Failed to save admin PIN:', err);
+        console.error('Failed to save admin credentials:', err);
         try {
           handleFirestoreError(err, OperationType.WRITE, ADMIN_PIN_DOC_PATH);
         } catch {
-          // formatted error logged above
+          // structured error already logged
         }
         return {
           ok: false,
           error:
             err instanceof Error && err.message.includes('Missing or insufficient permissions')
-              ? 'Permission denied while saving Security PIN. Ensure Firestore rules are deployed and you are signed in with the authorized Google account.'
-              : 'Could not save Security PIN to Firestore. Please try again.',
+              ? 'Permission denied saving admin credentials. Confirm Firestore rules are deployed and you are signed in with your authorized Google account.'
+              : 'Could not save Admin Password & PIN to Firestore. Please try again.',
         };
       }
     },
-    [isFirebaseAdmin]
+    [adminAuthStatus?.mode, isFirebaseAdmin]
   );
 
-  const verifyAdminPin = useCallback(
-    async (pin: string): Promise<{ ok: boolean; error?: string; attemptsLeft?: number }> => {
+  const loginAdminCredentials = useCallback(
+    async (password: string, pin: string): Promise<{ ok: boolean; error?: string }> => {
+      if (!password || !pin) {
+        return { ok: false, error: 'Enter both your Admin Password and separate Security PIN.' };
+      }
+
+      if (adminAuthStatus?.mode === 'server') {
+        try {
+          const res = await fetch('/api/admin/auth/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ password, pin }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return { ok: false, error: data.error || 'Invalid password or PIN.' };
+          }
+          setAdminAuthToken(data.token);
+          setAdminPinVerified(true);
+          setAdminAuthStatus((prev) => ({
+            mode: 'server',
+            isConfigured: true,
+            envManaged: prev?.envManaged ?? false,
+            sessionValid: true,
+          }));
+          return { ok: true };
+        } catch {
+          return { ok: false, error: 'Unable to reach authentication server.' };
+        }
+      }
+
+      // Firebase-backed static host mode (minalkhan.store)
       if (!auth.currentUser || !isFirebaseAdmin) {
-        return { ok: false, error: 'Please sign in with your authorized Google admin account first.' };
+        return {
+          ok: false,
+          error: `On ${window.location.hostname}, please sign in with your authorized Google admin account (${ADMIN_EMAIL}) first so your Password & PIN can be verified securely.`,
+        };
       }
 
       const lockout = readLockoutState();
@@ -314,115 +465,141 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const minsLeft = Math.max(1, Math.ceil((lockout.lockedUntil - Date.now()) / 60000));
         return {
           ok: false,
-          error: `Too many incorrect attempts. Try again in ${minsLeft} minute${minsLeft === 1 ? '' : 's'}, or reset your PIN using Google Sign-In.`,
-          attemptsLeft: 0,
+          error: `Too many incorrect attempts. Try again in ${minsLeft} minute${minsLeft === 1 ? '' : 's'}, or reset credentials via Google verification.`,
         };
       }
 
-      if (!isValidPinFormat(pin)) {
-        return { ok: false, error: 'Enter your 4 to 6 digit Security PIN.' };
-      }
-
       try {
-        let config = cachedPinConfigRef.current;
+        let config = cachedCredsRef.current;
         if (!config) {
-          const loaded = await loadPinConfigFromFirestore();
+          const loaded = await loadCredsFromFirestore();
           config = loaded.config;
         }
-        if (!config) {
-          setAdminAuthStatus({ isConfigured: false, envManaged: false, sessionValid: false });
-          return { ok: false, error: 'No Security PIN is configured yet. Please create one.' };
+        if (!config || !config.passwordHash || !config.passwordSalt) {
+          setAdminAuthStatus({
+            mode: 'firebase',
+            isConfigured: false,
+            envManaged: false,
+            sessionValid: false,
+            requiresGoogleAuth: false,
+          });
+          return { ok: false, error: 'Complete initial Admin Password & PIN setup first.' };
         }
 
-        const matched = await verifySaltedPinHash(pin, config);
+        const matched = await verifySaltedCredentialsHash(password, pin, config);
         if (!matched) {
           const nextAttempts = lockout.attempts + 1;
-          if (nextAttempts >= MAX_PIN_ATTEMPTS) {
-            const lockedUntil = Date.now() + PIN_LOCKOUT_MS;
+          if (nextAttempts >= MAX_ATTEMPTS) {
+            const lockedUntil = Date.now() + LOCKOUT_MS;
             writeLockoutState({ attempts: nextAttempts, lockedUntil });
             setAdminPinLockoutUntil(lockedUntil);
             return {
               ok: false,
-              error: 'Too many incorrect attempts. PIN entry is paused for 5 minutes, or reset it with Google verification.',
-              attemptsLeft: 0,
+              error: 'Too many failed attempts. Login is paused for 5 minutes, or verify with Google to reset.',
             };
           }
           writeLockoutState({ attempts: nextAttempts, lockedUntil: 0 });
-          const attemptsLeft = MAX_PIN_ATTEMPTS - nextAttempts;
+          const left = MAX_ATTEMPTS - nextAttempts;
           return {
             ok: false,
-            error: `Incorrect Security PIN. ${attemptsLeft} attempt${attemptsLeft === 1 ? '' : 's'} remaining.`,
-            attemptsLeft,
+            error: `Invalid Admin Password or Security PIN. ${left} attempt${left === 1 ? '' : 's'} remaining.`,
           };
         }
 
         writeLockoutState({ attempts: 0, lockedUntil: 0 });
         setAdminPinLockoutUntil(null);
         setAdminPinVerified(true);
-        setAdminAuthStatus({ isConfigured: true, envManaged: false, sessionValid: true });
+        setAdminAuthStatus({
+          mode: 'firebase',
+          isConfigured: true,
+          envManaged: false,
+          sessionValid: true,
+          requiresGoogleAuth: false,
+        });
         return { ok: true };
       } catch (err) {
-        console.error('Failed to verify admin PIN:', err);
+        console.error('Failed to verify admin credentials:', err);
         return {
           ok: false,
-          error: 'Could not verify Security PIN against Firestore. Please check your connection and try again.',
+          error: 'Could not verify Admin Password & PIN against Firestore. Please try again.',
         };
       }
     },
-    [isFirebaseAdmin, loadPinConfigFromFirestore]
+    [adminAuthStatus?.mode, isFirebaseAdmin, loadCredsFromFirestore]
   );
 
-  const changeAdminPin = useCallback(
-    async (currentPin: string, newPin: string): Promise<{ ok: boolean; error?: string }> => {
+  const changeAdminCredentials = useCallback(
+    async (
+      currentPassword: string,
+      currentPin: string,
+      newPassword: string,
+      newPin: string
+    ): Promise<{ ok: boolean; error?: string }> => {
+      if (adminAuthStatus?.mode === 'server') {
+        if (!adminAuthToken) {
+          return { ok: false, error: 'Admin session is not active.' };
+        }
+        try {
+          const res = await fetch('/api/admin/auth/change-credentials', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${adminAuthToken}`,
+            },
+            body: JSON.stringify({ currentPassword, currentPin, newPassword, newPin }),
+          });
+          const data = await res.json();
+          if (!res.ok) {
+            return { ok: false, error: data.error || 'Failed to update credentials.' };
+          }
+          return { ok: true };
+        } catch {
+          return { ok: false, error: 'Unable to reach authentication server.' };
+        }
+      }
+
       if (!auth.currentUser || !isFirebaseAdmin) {
         return { ok: false, error: 'Please sign in with your authorized Google admin account first.' };
       }
-      if (!isValidPinFormat(newPin)) {
-        return { ok: false, error: 'New Security PIN must be 4 to 6 digits.' };
-      }
 
       try {
-        let config = cachedPinConfigRef.current;
+        let config = cachedCredsRef.current;
         if (!config) {
-          const loaded = await loadPinConfigFromFirestore();
+          const loaded = await loadCredsFromFirestore();
           config = loaded.config;
         }
-        if (config) {
-          const matched = await verifySaltedPinHash(currentPin, config);
+        if (config && config.passwordHash && config.passwordSalt) {
+          const matched = await verifySaltedCredentialsHash(currentPassword, currentPin, config);
           if (!matched) {
-            return { ok: false, error: 'Current Security PIN is incorrect.' };
+            return { ok: false, error: 'Current Admin Password or Security PIN is incorrect.' };
           }
         }
-        return await setupAdminPin(newPin);
+        return await setupAdminCredentials(newPassword, newPin);
       } catch (err) {
-        console.error('Failed to change admin PIN:', err);
-        return { ok: false, error: 'Could not update Security PIN. Please try again.' };
+        console.error('Failed to update admin credentials:', err);
+        return { ok: false, error: 'Could not update credentials. Please try again.' };
       }
     },
-    [isFirebaseAdmin, loadPinConfigFromFirestore, setupAdminPin]
+    [adminAuthStatus?.mode, adminAuthToken, isFirebaseAdmin, loadCredsFromFirestore, setupAdminCredentials]
   );
 
-  const reverifyGoogleForPinReset = useCallback(async (): Promise<{
+  const reverifyGoogleForCredentialReset = useCallback(async (): Promise<{
     ok: boolean;
     error?: string;
   }> => {
     const currentUser = auth.currentUser;
     if (!currentUser || !isFirebaseAdmin) {
-      return { ok: false, error: 'Sign in with your authorized Google admin account first.' };
+      return { ok: false, error: `Sign in with ${ADMIN_EMAIL} first.` };
     }
     try {
       const provider = new GoogleAuthProvider();
-      provider.setCustomParameters({
-        prompt: 'select_account',
-        login_hint: ADMIN_EMAIL,
-      });
+      provider.setCustomParameters({ prompt: 'select_account', login_hint: ADMIN_EMAIL });
       const result = await reauthenticateWithPopup(currentUser, provider);
-      const verifiedEmail = result.user.email?.toLowerCase();
-      if (!result.user.emailVerified || verifiedEmail !== ADMIN_EMAIL.toLowerCase()) {
-        return {
-          ok: false,
-          error: `Please verify using the authorized admin email (${ADMIN_EMAIL}).`,
-        };
+      if (
+        !result.user.emailVerified ||
+        result.user.email?.toLowerCase() !== ADMIN_EMAIL.toLowerCase()
+      ) {
+        return { ok: false, error: `Please verify using ${ADMIN_EMAIL}.` };
       }
       writeLockoutState({ attempts: 0, lockedUntil: 0 });
       setAdminPinLockoutUntil(null);
@@ -435,22 +612,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (code === 'auth/unauthorized-domain') {
         return {
           ok: false,
-          error: `Domain "${window.location.hostname}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`,
+          error: `Domain "${window.location.hostname}" is not yet authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`,
         };
       }
-      return { ok: false, error: 'Could not complete Google re-verification. Please try again.' };
+      return { ok: false, error: 'Could not complete Google verification. Please try again.' };
     }
   }, [isFirebaseAdmin]);
 
   const exitAdminKeyMode = useCallback(async () => {
-    cachedPinConfigRef.current = null;
+    if (adminAuthToken) {
+      try {
+        await fetch('/api/admin/auth/logout', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${adminAuthToken}` },
+        });
+      } catch {
+        // ignore network errors on logout
+      }
+    }
+    cachedCredsRef.current = null;
+    setAdminAuthToken(null);
     setAdminPinVerified(false);
     setAdminAuthStatus((prev) => (prev ? { ...prev, sessionValid: false } : null));
-  }, []);
+  }, [adminAuthToken]);
 
   const signInWithGoogle = async () => {
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account' });
+    provider.setCustomParameters({ prompt: 'select_account', login_hint: ADMIN_EMAIL });
     const res = await signInWithPopup(auth, provider);
     if (res.user) {
       await fetchUserProfile(res.user);
@@ -493,14 +681,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const updateCustomerProfile = async (data: Partial<UserProfile>) => {
     if (!user) return;
-    // Prevent self-assigning admin role via client profile updates
     const { role: _ignoredRole, ...safeUpdates } = data;
     const userDocRef = doc(db, 'users', user.uid);
     await setDoc(userDocRef, safeUpdates, { merge: true });
     setUserProfile((prev) => (prev ? { ...prev, ...safeUpdates } : null));
   };
 
-  // Strict server-aligned admin check: verified authorized Google email only
   const isAdmin = isFirebaseAdmin;
 
   return (
@@ -513,13 +699,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         isFirebaseAdmin,
         adminEmail: ADMIN_EMAIL,
         adminPinVerified,
+        adminAuthToken,
         adminAuthStatus,
         adminPinLockoutUntil,
         refreshAdminAuthStatus,
-        setupAdminPin,
-        verifyAdminPin,
-        changeAdminPin,
-        reverifyGoogleForPinReset,
+        setupAdminCredentials,
+        loginAdminCredentials,
+        changeAdminCredentials,
+        reverifyGoogleForCredentialReset,
         exitAdminKeyMode,
         signInWithGoogle,
         loginWithEmail,

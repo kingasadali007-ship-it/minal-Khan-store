@@ -44,7 +44,10 @@ service cloud.firestore {
 
     function isValidAdminSecurityPin(data) {
       return data.keys().hasAll(['pinHash', 'pinSalt', 'iterations', 'algorithm', 'updatedAt', 'updatedBy'])
-        && data.keys().hasOnly(['pinHash', 'pinSalt', 'iterations', 'algorithm', 'updatedAt', 'updatedBy'])
+        && data.keys().hasOnly(['passwordHash', 'passwordSalt', 'pinHash', 'pinSalt', 'iterations', 'algorithm', 'updatedAt', 'updatedBy'])
+        && (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() == 64 && data.passwordHash.matches('^[a-f0-9]+$')))
+        && (!('passwordSalt' in data) || (data.passwordSalt is string && data.passwordSalt.size() == 32 && data.passwordSalt.matches('^[a-f0-9]+$')))
+        && ('passwordHash' in data) == ('passwordSalt' in data)
         && data.pinHash is string && data.pinHash.size() == 64 && data.pinHash.matches('^[a-f0-9]+$')
         && data.pinSalt is string && data.pinSalt.size() == 32 && data.pinSalt.matches('^[a-f0-9]+$')
         && data.iterations is number && data.iterations >= 100000 && data.iterations <= 500000
@@ -170,6 +173,8 @@ service cloud.firestore {
         && docId == 'pin_config'
         && isValidAdminSecurityPin(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'passwordHash',
+          'passwordSalt',
           'pinHash',
           'pinSalt',
           'iterations',

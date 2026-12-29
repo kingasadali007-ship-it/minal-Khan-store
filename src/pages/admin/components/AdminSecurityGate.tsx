@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ShieldCheck,
+  Lock,
   KeyRound,
   Eye,
   EyeOff,
@@ -27,92 +28,117 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
     adminAuthStatus,
     adminPinLockoutUntil,
     refreshAdminAuthStatus,
-    setupAdminPin,
-    verifyAdminPin,
-    reverifyGoogleForPinReset,
+    setupAdminCredentials,
+    loginAdminCredentials,
+    reverifyGoogleForCredentialReset,
     signInWithGoogle,
     logout,
   } = useAuth();
 
-  const [checkingPin, setCheckingPin] = useState(false);
-  const [signingIn, setSigningIn] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [submitting, setSubmitting] = useState(false);
-  const [resettingPin, setResettingPin] = useState(false);
+  const [googleBusy, setGoogleBusy] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [forceResetMode, setForceResetMode] = useState(false);
   const [error, setError] = useState('');
+  const [googleError, setGoogleError] = useState('');
   const [infoMessage, setInfoMessage] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [showPin, setShowPin] = useState(false);
 
+  // Unlock fields (original two-step Admin Password + separate Security PIN)
+  const [password, setPassword] = useState('');
   const [pin, setPin] = useState('');
+
+  // First-run setup / reset confirm fields
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
 
   useEffect(() => {
     let active = true;
-    if (!isFirebaseAdmin) {
-      setCheckingPin(false);
-      setForceResetMode(false);
-      return;
-    }
     (async () => {
-      setCheckingPin(true);
-      setError('');
+      setChecking(true);
       await refreshAdminAuthStatus();
-      if (active) setCheckingPin(false);
+      if (active) setChecking(false);
     })();
     return () => {
       active = false;
     };
-  }, [isFirebaseAdmin, user?.uid, refreshAdminAuthStatus]);
+  }, [refreshAdminAuthStatus, user?.uid, isFirebaseAdmin]);
+
+  const isFirebaseMode = adminAuthStatus?.mode === 'firebase';
+  const needsGoogleForVerification = Boolean(isFirebaseMode && !isFirebaseAdmin);
+  const hasFirestoreError = Boolean(isFirebaseMode && isFirebaseAdmin && adminAuthStatus?.error);
 
   const isSetupMode =
-    isFirebaseAdmin &&
-    !adminAuthStatus?.error &&
-    (forceResetMode || (adminAuthStatus !== null && !adminAuthStatus.isConfigured));
+    !needsGoogleForVerification &&
+    !hasFirestoreError &&
+    adminAuthStatus !== null &&
+    (forceResetMode || !adminAuthStatus.isConfigured);
 
-  const isLockedOut = Boolean(adminPinLockoutUntil && adminPinLockoutUntil > Date.now());
+  const isLockedOut = Boolean(
+    isFirebaseMode && adminPinLockoutUntil && adminPinLockoutUntil > Date.now()
+  );
   const lockoutMinutes = isLockedOut
     ? Math.max(1, Math.ceil(((adminPinLockoutUntil || 0) - Date.now()) / 60000))
     : 0;
 
   const handleGoogleSignIn = async () => {
+    setGoogleError('');
     setError('');
     setInfoMessage('');
-    setSigningIn(true);
+    setGoogleBusy(true);
     try {
       await signInWithGoogle();
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/popup-closed-by-user') {
-        setError('Sign-in popup was closed. Please try again.');
+        setGoogleError('Sign-in popup was closed. Please try again.');
       } else if (code === 'auth/popup-blocked') {
-        setError('Your browser blocked the sign-in popup. Please allow popups for this site and try again.');
+        setGoogleError(
+          'Your browser blocked the Google sign-in popup. Please allow popups for this site and try again.'
+        );
       } else if (code === 'auth/unauthorized-domain') {
-        setError(
-          `This domain ("${window.location.hostname}") is not yet authorized in Firebase Authentication. Add it under Firebase Console → Authentication → Settings → Authorized domains.`
+        const host = window.location.hostname;
+        setGoogleError(
+          `Domain "${host}" is not yet authorized in Firebase Authentication. Add "${host}" (and "www.minalkhan.store" if used) in Firebase Console → Authentication → Settings → Authorized domains, then refresh and sign in again.`
         );
       } else {
-        setError('Could not complete Google Sign-In. Please check your internet connection and try again.');
+        setGoogleError(
+          'Could not complete Google Sign-In. Please check your internet connection and try again.'
+        );
       }
     } finally {
-      setSigningIn(false);
+      setGoogleBusy(false);
     }
   };
 
   const handleSwitchAccount = async () => {
     setError('');
+    setGoogleError('');
     setInfoMessage('');
-    setPin('');
-    setConfirmPin('');
     setForceResetMode(false);
+    setPassword('');
+    setPin('');
+    setConfirmPassword('');
+    setConfirmPin('');
     await logout();
   };
 
-  const handleSetupPinSubmit = async (e: React.FormEvent) => {
+  const handleSetupSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfoMessage('');
+    if (password.length < 8) {
+      setError('Admin password must be at least 8 characters long.');
+      return;
+    }
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
     if (!/^\d{4,6}$/.test(pin)) {
-      setError('Security PIN must be 4 to 6 digits.');
+      setError('Admin PIN must be 4 to 6 digits.');
       return;
     }
     if (pin !== confirmPin) {
@@ -120,51 +146,53 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
       return;
     }
     setSubmitting(true);
-    const result = await setupAdminPin(pin);
+    const result = await setupAdminCredentials(password, pin);
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.error || 'Could not save Security PIN.');
+      setError(result.error || 'Could not configure admin credentials.');
     } else {
       setForceResetMode(false);
     }
   };
 
-  const handleVerifyPinSubmit = async (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
     setInfoMessage('');
-    if (!/^\d{4,6}$/.test(pin)) {
-      setError('Enter your 4 to 6 digit Security PIN.');
+    if (!password || !pin) {
+      setError('Enter both your Admin Password and your separate Admin PIN.');
       return;
     }
     setSubmitting(true);
-    const result = await verifyAdminPin(pin);
+    const result = await loginAdminCredentials(password, pin);
     setSubmitting(false);
     if (!result.ok) {
-      setError(result.error || 'Incorrect Security PIN.');
-      setPin('');
+      setError(result.error || 'Invalid password or PIN.');
     }
   };
 
-  const handleForgotPinReset = async () => {
+  const handleForgotCredentialsReset = async () => {
     setError('');
+    setGoogleError('');
     setInfoMessage('');
-    setResettingPin(true);
-    const result = await reverifyGoogleForPinReset();
-    setResettingPin(false);
+    setResetting(true);
+    const result = await reverifyGoogleForCredentialReset();
+    setResetting(false);
     if (!result.ok) {
-      setError(result.error || 'Could not verify your Google account.');
+      setGoogleError(result.error || 'Could not verify your Google account.');
       return;
     }
+    setPassword('');
     setPin('');
+    setConfirmPassword('');
     setConfirmPin('');
     setForceResetMode(true);
-    setInfoMessage('Google account verified. Create a new 4–6 digit Security PIN below.');
+    setInfoMessage('Google account verified. Set a new Admin Password and 4–6 digit Security PIN below.');
   };
 
   return (
     <div className="min-h-screen bg-[#0A0A0A] text-[#faf7f2] flex flex-col items-center justify-center px-4 py-12 relative overflow-hidden">
-      {/* Subtle metallic rose-gold radial ambience */}
+      {/* Subtle rose-gold radial ambience */}
       <div
         className="pointer-events-none absolute inset-0 opacity-30"
         style={{
@@ -180,125 +208,64 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
           <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#D89682]">
             <ShieldCheck className="w-4 h-4" />
             <span>
-              {!user
-                ? 'Authorized Admin Sign-In'
-                : !isFirebaseAdmin
-                ? 'Access Restricted'
-                : isSetupMode
+              {isSetupMode
                 ? forceResetMode
-                  ? 'Reset Security PIN'
-                  : 'Create Admin Security PIN'
-                : 'Enter Security PIN'}
+                  ? 'Reset Admin Credentials'
+                  : 'Initial Admin Security Setup'
+                : 'Two-Step Admin Access'}
             </span>
           </div>
           <p className="text-xs text-stone-400 leading-relaxed max-w-sm">
-            {!user
-              ? 'Sign in with your authorized Google admin account to manage products, orders, payments, and store settings.'
-              : !isFirebaseAdmin
-              ? `This control panel is restricted exclusively to ${adminEmail}.`
-              : isSetupMode
-              ? 'Set a 4–6 digit Security PIN. It is stored as an encrypted salted hash in Firestore for second-step protection.'
-              : 'Enter your 4–6 digit Security PIN to unlock the MINAL KHAN control panel.'}
+            {isSetupMode
+              ? 'Create your private Admin Password and a separate 4–6 digit security PIN to lock the MINAL KHAN control panel.'
+              : 'Enter your Admin Password and separate 4–6 digit security PIN to unlock store management.'}
           </p>
         </div>
 
-        {authLoading || checkingPin ? (
+        {authLoading || checking ? (
           <div className="py-10 flex flex-col items-center gap-3 text-stone-400">
             <Loader2 className="w-6 h-6 animate-spin text-[#D89682]" />
-            <span className="text-xs">Checking Firebase admin access…</span>
+            <span className="text-xs">Verifying security service…</span>
           </div>
-        ) : !user ? (
-          /* STEP 1: Google Sign-In via Firebase Auth */
-          <div className="space-y-4">
-            {error && (
-              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs leading-relaxed">
-                {error}
+        ) : (
+          <>
+            {hasFirestoreError && (
+              <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs space-y-2.5">
+                <div className="flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
+                  <span className="leading-relaxed">{adminAuthStatus?.error}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    setChecking(true);
+                    await refreshAdminAuthStatus();
+                    setChecking(false);
+                  }}
+                  className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#F5C7B8] hover:text-white cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>Retry</span>
+                </button>
               </div>
             )}
 
-            <button
-              type="button"
-              onClick={handleGoogleSignIn}
-              disabled={signingIn}
-              className="w-full py-3.5 px-5 rounded-xl bg-gold-gradient text-[#0A0A0A] font-bold text-xs uppercase tracking-[0.16em] btn-gold-shimmer transform-gpu transition-transform active:scale-[0.98] disabled:opacity-50 flex items-center justify-center gap-2.5 cursor-pointer"
-            >
-              {signingIn ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                  <path
-                    fill="#0A0A0A"
-                    d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81z"
-                  />
-                </svg>
-              )}
-              <span>{signingIn ? 'Signing in…' : 'Continue with Google'}</span>
-            </button>
-
-            <p className="text-[11px] text-center text-stone-500 leading-relaxed">
-              Protected by Firebase Authentication &amp; Cloud Firestore Security Rules.
-            </p>
-          </div>
-        ) : !isFirebaseAdmin ? (
-          /* STEP 1B: Signed in with unauthorized Google account */
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-              <div className="space-y-1">
-                <p className="font-semibold text-amber-100">Unauthorized Account</p>
-                <p className="leading-relaxed">
-                  You are currently signed in as <strong className="text-[#faf7f2]">{user.email}</strong>
-                  {!user.emailVerified ? ' (unverified email)' : ''}. Only the verified admin email ({adminEmail}) can unlock this panel.
-                </p>
+            {needsGoogleForVerification && (
+              <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-200 text-xs flex items-start gap-2.5">
+                <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
+                <span className="leading-relaxed">
+                  {user ? (
+                    <>
+                      Signed in as <strong className="text-[#faf7f2]">{user.email}</strong>. Sign in with your authorized admin account (<strong className="text-[#faf7f2]">{adminEmail}</strong>) below so your Password &amp; PIN can be verified securely on <strong className="text-[#faf7f2]">{window.location.hostname}</strong>.
+                    </>
+                  ) : (
+                    <>
+                      To verify your Admin Password &amp; PIN securely on <strong className="text-[#faf7f2]">{window.location.hostname}</strong>, sign in with your authorized Google admin account below first.
+                    </>
+                  )}
+                </span>
               </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={handleSwitchAccount}
-              className="w-full py-3 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-[#D89682]/35 text-xs font-bold uppercase tracking-[0.14em] text-[#faf7f2] flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              <LogOut className="w-3.5 h-3.5 text-[#D89682]" />
-              <span>Sign Out &amp; Switch Account</span>
-            </button>
-          </div>
-        ) : adminAuthStatus?.error ? (
-          /* Firestore read error fallback with retry */
-          <div className="space-y-4">
-            <div className="p-4 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-start gap-2.5">
-              <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5 text-rose-400" />
-              <span className="leading-relaxed">{adminAuthStatus.error}</span>
-            </div>
-
-            <button
-              type="button"
-              onClick={async () => {
-                setCheckingPin(true);
-                await refreshAdminAuthStatus();
-                setCheckingPin(false);
-              }}
-              className="w-full py-3 px-4 rounded-xl bg-gold-gradient text-[#0A0A0A] text-xs font-bold uppercase tracking-[0.16em] flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <RefreshCw className="w-3.5 h-3.5" />
-              <span>Retry Connection</span>
-            </button>
-          </div>
-        ) : (
-          /* STEP 2: Firestore-backed Security PIN Setup or Unlock */
-          <div className="space-y-4">
-            <div className="px-3.5 py-2.5 rounded-xl bg-[#D89682]/10 border border-[#D89682]/30 flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <CheckCircle2 className="w-4 h-4 text-[#D89682] shrink-0" />
-                <span className="text-[#F5C7B8] truncate">{user.email}</span>
-              </div>
-              <button
-                type="button"
-                onClick={handleSwitchAccount}
-                className="text-[10px] font-semibold uppercase tracking-wider text-stone-400 hover:text-[#faf7f2] shrink-0 cursor-pointer"
-              >
-                Sign out
-              </button>
-            </div>
+            )}
 
             {infoMessage && (
               <div className="p-3 rounded-xl bg-[#D89682]/12 border border-[#D89682]/30 text-[#F5C7B8] text-xs">
@@ -307,19 +274,72 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
             )}
 
             {error && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium">
+              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium leading-relaxed">
                 {error}
               </div>
             )}
 
+            {/* Original Two-Step Admin Password + Separate Security PIN Form */}
             <form
-              onSubmit={isSetupMode ? handleSetupPinSubmit : handleVerifyPinSubmit}
+              onSubmit={isSetupMode ? handleSetupSubmit : handleLoginSubmit}
               className="space-y-4"
             >
+              {/* Password */}
+              <div className="space-y-1.5">
+                <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-300">
+                  <Lock className="w-3.5 h-3.5 text-[#D89682]" />
+                  <span>{isSetupMode ? 'Create Admin Password (min 8 chars)' : 'Admin Password'}</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    disabled={needsGoogleForVerification || hasFirestoreError || (!isSetupMode && isLockedOut)}
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      setError('');
+                    }}
+                    placeholder={isSetupMode ? 'Choose a strong password' : 'Enter admin password'}
+                    autoComplete={isSetupMode ? 'new-password' : 'current-password'}
+                    className="w-full px-4 py-3 pr-11 rounded-xl bg-[#0A0A0A] border border-white/15 focus:border-[#D89682] text-sm text-[#faf7f2] placeholder-stone-600 outline-none transition-colors disabled:opacity-50"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-[#D89682] cursor-pointer"
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {isSetupMode && (
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-300">
+                    Confirm Admin Password
+                  </label>
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    required
+                    value={confirmPassword}
+                    onChange={(e) => {
+                      setConfirmPassword(e.target.value);
+                      setError('');
+                    }}
+                    placeholder="Re-enter admin password"
+                    autoComplete="new-password"
+                    className="w-full px-4 py-3 rounded-xl bg-[#0A0A0A] border border-white/15 focus:border-[#D89682] text-sm text-[#faf7f2] placeholder-stone-600 outline-none transition-colors"
+                  />
+                </div>
+              )}
+
+              {/* Separate PIN */}
               <div className="space-y-1.5">
                 <label className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-stone-300">
                   <KeyRound className="w-3.5 h-3.5 text-[#D89682]" />
-                  <span>{isSetupMode ? 'Create Security PIN (4–6 digits)' : 'Security PIN'}</span>
+                  <span>{isSetupMode ? 'Create Separate Security PIN (4–6 digits)' : 'Security PIN'}</span>
                 </label>
                 <div className="relative">
                   <input
@@ -327,8 +347,7 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
                     inputMode="numeric"
                     maxLength={6}
                     required
-                    autoFocus
-                    disabled={!isSetupMode && isLockedOut}
+                    disabled={needsGoogleForVerification || hasFirestoreError || (!isSetupMode && isLockedOut)}
                     value={pin}
                     onChange={(e) => {
                       setPin(e.target.value.replace(/\D/g, '').slice(0, 6));
@@ -373,49 +392,106 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
 
               {!isSetupMode && isLockedOut && (
                 <p className="text-[11px] text-amber-300">
-                  PIN entry paused for ~{lockoutMinutes} minute{lockoutMinutes === 1 ? '' : 's'} after multiple failed attempts.
+                  Login paused for ~{lockoutMinutes} minute{lockoutMinutes === 1 ? '' : 's'} after multiple failed attempts.
                 </p>
               )}
 
               <button
                 type="submit"
-                disabled={submitting || (!isSetupMode && isLockedOut)}
+                disabled={submitting || needsGoogleForVerification || hasFirestoreError || (!isSetupMode && isLockedOut)}
                 className="w-full py-3.5 rounded-xl bg-gold-gradient text-[#0A0A0A] font-bold text-xs uppercase tracking-[0.18em] btn-gold-shimmer transform-gpu transition-transform active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
               >
                 {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-                <span>{isSetupMode ? 'Save PIN & Unlock Panel' : 'Verify PIN & Unlock'}</span>
+                <span>{isSetupMode ? 'Save Credentials & Unlock' : 'Verify & Unlock Panel'}</span>
               </button>
             </form>
 
-            {!isSetupMode ? (
-              <div className="text-center pt-1">
-                <button
-                  type="button"
-                  disabled={resettingPin}
-                  onClick={handleForgotPinReset}
-                  className="text-[11px] text-stone-400 hover:text-[#F5C7B8] transition-colors cursor-pointer disabled:opacity-50"
-                >
-                  {resettingPin ? 'Verifying Google account…' : 'Forgot PIN? Reset with Google'}
-                </button>
+            {isFirebaseMode && isFirebaseAdmin && !hasFirestoreError && (
+              <div className="text-center">
+                {!isSetupMode ? (
+                  <button
+                    type="button"
+                    disabled={resetting}
+                    onClick={handleForgotCredentialsReset}
+                    className="text-[11px] text-stone-400 hover:text-[#F5C7B8] transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    {resetting
+                      ? 'Verifying Google account…'
+                      : 'Forgot Password or PIN? Reset with Google'}
+                  </button>
+                ) : forceResetMode ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForceResetMode(false);
+                      setError('');
+                      setInfoMessage('');
+                      setPassword('');
+                      setPin('');
+                      setConfirmPassword('');
+                      setConfirmPin('');
+                    }}
+                    className="text-[11px] text-stone-400 hover:text-[#F5C7B8] transition-colors cursor-pointer"
+                  >
+                    Cancel Credential Reset
+                  </button>
+                ) : null}
               </div>
-            ) : forceResetMode ? (
-              <div className="text-center pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setForceResetMode(false);
-                    setError('');
-                    setInfoMessage('');
-                    setPin('');
-                    setConfirmPin('');
-                  }}
-                  className="text-[11px] text-stone-400 hover:text-[#F5C7B8] transition-colors cursor-pointer"
-                >
-                  Cancel PIN Reset
-                </button>
-              </div>
-            ) : null}
-          </div>
+            )}
+
+            {/* Authorized Google Admin Sign-in Section (for Firestore access & domain auth) */}
+            <div className="pt-4 border-t border-white/10 space-y-2.5 text-center">
+              {googleError && (
+                <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[11px] leading-relaxed text-left">
+                  {googleError}
+                </div>
+              )}
+
+              {isFirebaseAdmin ? (
+                <div className="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#D89682]/10 border border-[#D89682]/25 text-[11px]">
+                  <span className="inline-flex items-center gap-1.5 text-[#F5C7B8] truncate">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#D89682] shrink-0" />
+                    <span className="truncate">Database admin: {user?.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleSwitchAccount}
+                    className="text-stone-400 hover:text-[#faf7f2] font-semibold shrink-0 cursor-pointer"
+                  >
+                    Sign out
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <p className="text-[11px] text-stone-400 leading-relaxed">
+                    Saving changes to the cloud database requires signing in with your authorized Google admin account ({adminEmail}).
+                  </p>
+                  {user ? (
+                    <button
+                      type="button"
+                      onClick={handleSwitchAccount}
+                      className="w-full py-2.5 px-4 rounded-xl bg-white/10 hover:bg-white/15 border border-white/15 text-xs font-semibold text-[#faf7f2] flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="w-3.5 h-3.5 text-[#D89682]" />
+                      <span>Sign Out &amp; Switch Google Account</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={googleBusy}
+                      onClick={handleGoogleSignIn}
+                      className="w-full py-2.5 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-xs font-semibold text-[#faf7f2] transition-colors flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    >
+                      {googleBusy && <Loader2 className="w-3.5 h-3.5 animate-spin text-[#D89682]" />}
+                      <span>
+                        {googleBusy ? 'Signing in…' : 'Sign in with Authorized Google Account'}
+                      </span>
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          </>
         )}
 
         <button

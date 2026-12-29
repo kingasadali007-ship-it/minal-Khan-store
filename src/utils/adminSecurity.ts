@@ -52,7 +52,9 @@ export function handleFirestoreError(
   throw new Error(JSON.stringify(errInfo));
 }
 
-export interface StoredAdminPinConfig {
+export interface StoredAdminSecurityConfig {
+  passwordHash?: string;
+  passwordSalt?: string;
   pinHash: string;
   pinSalt: string;
   iterations: number;
@@ -64,6 +66,7 @@ export const ADMIN_PIN_DOC_ID = 'pin_config';
 export const ADMIN_PIN_DOC_PATH = `${ADMIN_PIN_COLLECTION}/${ADMIN_PIN_DOC_ID}`;
 export const PIN_PBKDF2_ITERATIONS = 120000;
 export const ADMIN_PIN_REGEX = /^\d{4,6}$/;
+export const ADMIN_PASSWORD_MIN_LENGTH = 8;
 
 function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
@@ -90,8 +93,8 @@ function constantTimeEqualHex(a: string, b: string): boolean {
   return diff === 0;
 }
 
-async function derivePinHashHex(
-  pin: string,
+async function deriveSecretHashHex(
+  secret: string,
   saltBytes: Uint8Array,
   iterations: number
 ): Promise<string> {
@@ -101,7 +104,7 @@ async function derivePinHashHex(
   const encoder = new TextEncoder();
   const keyMaterial = await window.crypto.subtle.importKey(
     'raw',
-    encoder.encode(pin),
+    encoder.encode(secret),
     'PBKDF2',
     false,
     ['deriveBits']
@@ -123,44 +126,80 @@ export function isValidPinFormat(pin: string): boolean {
   return ADMIN_PIN_REGEX.test(pin);
 }
 
-export async function createSaltedPinHash(pin: string): Promise<StoredAdminPinConfig> {
+export function isValidPasswordFormat(password: string): boolean {
+  return typeof password === 'string' && password.trim().length >= ADMIN_PASSWORD_MIN_LENGTH;
+}
+
+export async function createSaltedCredentialsHash(
+  password: string,
+  pin: string
+): Promise<Required<StoredAdminSecurityConfig>> {
+  if (!isValidPasswordFormat(password)) {
+    throw new Error(`Admin password must be at least ${ADMIN_PASSWORD_MIN_LENGTH} characters long.`);
+  }
   if (!isValidPinFormat(pin)) {
     throw new Error('Security PIN must be 4 to 6 digits.');
   }
-  const saltBytes = new Uint8Array(16);
-  window.crypto.getRandomValues(saltBytes);
-  const pinHash = await derivePinHashHex(pin, saltBytes, PIN_PBKDF2_ITERATIONS);
+  const passwordSaltBytes = new Uint8Array(16);
+  const pinSaltBytes = new Uint8Array(16);
+  window.crypto.getRandomValues(passwordSaltBytes);
+  window.crypto.getRandomValues(pinSaltBytes);
+
+  const [passwordHash, pinHash] = await Promise.all([
+    deriveSecretHashHex(password.trim(), passwordSaltBytes, PIN_PBKDF2_ITERATIONS),
+    deriveSecretHashHex(pin.trim(), pinSaltBytes, PIN_PBKDF2_ITERATIONS),
+  ]);
+
   return {
+    passwordHash,
+    passwordSalt: bytesToHex(passwordSaltBytes),
     pinHash,
-    pinSalt: bytesToHex(saltBytes),
+    pinSalt: bytesToHex(pinSaltBytes),
     iterations: PIN_PBKDF2_ITERATIONS,
     algorithm: 'PBKDF2-SHA256',
   };
 }
 
-export async function verifySaltedPinHash(
-  pin: string,
-  stored: StoredAdminPinConfig
+export async function verifySaltedSecretHash(
+  candidate: string,
+  storedHash: string,
+  storedSalt: string,
+  iterations: number
 ): Promise<boolean> {
-  if (!isValidPinFormat(pin)) return false;
-  if (
-    !stored.pinHash ||
-    !stored.pinSalt ||
-    stored.pinHash.length !== 64 ||
-    stored.pinSalt.length !== 32
-  ) {
+  if (!candidate || storedHash.length !== 64 || storedSalt.length !== 32) {
     return false;
   }
-  const iterations = Math.min(Math.max(Number(stored.iterations) || PIN_PBKDF2_ITERATIONS, 100000), 500000);
-  const saltBytes = hexToBytes(stored.pinSalt);
-  const candidateHash = await derivePinHashHex(pin, saltBytes, iterations);
-  return constantTimeEqualHex(candidateHash, stored.pinHash.toLowerCase());
+  const boundedIterations = Math.min(
+    Math.max(Number(iterations) || PIN_PBKDF2_ITERATIONS, 100000),
+    500000
+  );
+  const saltBytes = hexToBytes(storedSalt);
+  const candidateHash = await deriveSecretHashHex(candidate.trim(), saltBytes, boundedIterations);
+  return constantTimeEqualHex(candidateHash, storedHash.toLowerCase());
 }
 
-export function isValidStoredPinConfig(data: unknown): data is StoredAdminPinConfig {
+export async function verifySaltedCredentialsHash(
+  password: string,
+  pin: string,
+  stored: StoredAdminSecurityConfig
+): Promise<boolean> {
+  if (!isValidPasswordFormat(password) || !isValidPinFormat(pin)) {
+    return false;
+  }
+  if (!stored.passwordHash || !stored.passwordSalt) {
+    return false;
+  }
+  const [okPassword, okPin] = await Promise.all([
+    verifySaltedSecretHash(password, stored.passwordHash, stored.passwordSalt, stored.iterations),
+    verifySaltedSecretHash(pin, stored.pinHash, stored.pinSalt, stored.iterations),
+  ]);
+  return okPassword && okPin;
+}
+
+export function isValidStoredSecurityConfig(data: unknown): data is StoredAdminSecurityConfig {
   if (!data || typeof data !== 'object') return false;
   const obj = data as Record<string, unknown>;
-  return (
+  const hasValidPin =
     typeof obj.pinHash === 'string' &&
     /^[a-f0-9]{64}$/.test(obj.pinHash) &&
     typeof obj.pinSalt === 'string' &&
@@ -168,6 +207,19 @@ export function isValidStoredPinConfig(data: unknown): data is StoredAdminPinCon
     typeof obj.iterations === 'number' &&
     obj.iterations >= 100000 &&
     obj.iterations <= 500000 &&
-    obj.algorithm === 'PBKDF2-SHA256'
-  );
+    obj.algorithm === 'PBKDF2-SHA256';
+  if (!hasValidPin) return false;
+
+  const hasPassHash = 'passwordHash' in obj && obj.passwordHash !== undefined;
+  const hasPassSalt = 'passwordSalt' in obj && obj.passwordSalt !== undefined;
+  if (hasPassHash !== hasPassSalt) return false;
+  if (hasPassHash) {
+    return (
+      typeof obj.passwordHash === 'string' &&
+      /^[a-f0-9]{64}$/.test(obj.passwordHash) &&
+      typeof obj.passwordSalt === 'string' &&
+      /^[a-f0-9]{32}$/.test(obj.passwordSalt)
+    );
+  }
+  return true;
 }

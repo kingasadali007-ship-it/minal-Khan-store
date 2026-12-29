@@ -148,7 +148,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
     updateSettings,
   } = useStore();
 
-  const { user, isFirebaseAdmin, adminPinVerified, exitAdminKeyMode, signInWithGoogle } = useAuth();
+  const { user, isFirebaseAdmin, adminPinVerified, adminAuthStatus, exitAdminKeyMode, signInWithGoogle } = useAuth();
   const { showToast, confirmAction } = useToast();
 
   const [activeTab, setActiveTab] = useState<AdminTabId>('overview');
@@ -240,8 +240,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
     return orders.filter((o) => o.orderStatus === orderStatusFilter);
   }, [orders, orderStatusFilter]);
 
-  // Enforce verified Firebase Google admin login + Firestore Security PIN gate before showing dashboard
-  if (!isFirebaseAdmin || !adminPinVerified) {
+  // Enforce Admin Password + separate Security PIN gate (plus verified Google Admin in static Firebase mode)
+  const needsGoogleInStaticMode = adminAuthStatus?.mode === 'firebase' && !isFirebaseAdmin;
+  if (!adminPinVerified || needsGoogleInStaticMode) {
     return <AdminSecurityGate onExitAdmin={onExitAdmin} />;
   }
 
