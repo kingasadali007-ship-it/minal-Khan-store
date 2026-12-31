@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ArrowRight, Pause, Play, Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { INITIAL_HERO_BANNERS } from '../utils/seedData';
 import { HeroBanner } from '../types';
@@ -60,64 +60,77 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
   return (
     <section
       id="hero-banner-slider"
-      className="relative w-full overflow-hidden bg-[#FFF5F8] min-h-[540px] sm:min-h-[620px] lg:min-h-[700px] flex items-center select-none border-b border-[#FCE4EC]"
+      className="relative w-full overflow-hidden bg-[#FFF5F8] min-h-[560px] sm:min-h-[640px] lg:min-h-[720px] flex flex-col select-none border-b border-[#FCE4EC]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Featured luxury campaign slideshow"
     >
-      {/* Animated Full-Bleed Campaign Imagery */}
-      <AnimatePresence mode="sync" custom={direction}>
-        <motion.div
-          key={activeBanner.id}
-          custom={direction}
-          initial={
-            !animationsEnabled
-              ? false
-              : transitionStyle === 'slide'
-              ? { opacity: 0.35, x: direction > 0 ? '6%' : '-6%' }
-              : { opacity: 0 }
-          }
-          animate={{ opacity: 1, x: 0 }}
-          exit={
-            !animationsEnabled
-              ? { opacity: 0 }
-              : transitionStyle === 'slide'
-              ? { opacity: 0, x: direction > 0 ? '-6%' : '6%' }
-              : { opacity: 0 }
-          }
-          transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
-          className="absolute inset-0 will-change-[transform,opacity]"
+      {/* Top Celebration Ribbon on the Hero Banner */}
+      <div className="relative z-40 w-full bg-gradient-to-r from-[#D94A77] via-[#E85D88] to-[#D94A77] text-white border-b border-white/25 shadow-[0_6px_22px_rgba(217,74,119,0.28)] px-4 py-2.5 sm:py-3">
+        <div className="max-w-7xl mx-auto flex items-center justify-center gap-2.5 sm:gap-4">
+          <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FCE4EC] shrink-0" aria-hidden="true" />
+          <span className="font-display text-xs sm:text-sm lg:text-base font-bold uppercase tracking-[0.26em] sm:tracking-[0.34em] text-white drop-shadow-[0_1px_2px_rgba(120,20,55,0.25)] whitespace-nowrap">
+            Happy New Year 2027
+          </span>
+          <Sparkles className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FCE4EC] shrink-0" aria-hidden="true" />
+        </div>
+      </div>
+
+      {/* Main Hero Canvas */}
+      <div className="relative flex-1 w-full flex items-center">
+        {/* Animated Full-Bleed Campaign Imagery */}
+        <AnimatePresence mode="sync" custom={direction}>
+          <motion.div
+            key={activeBanner.id}
+            custom={direction}
+            initial={
+              !animationsEnabled
+                ? false
+                : transitionStyle === 'slide'
+                ? { opacity: 0.35, x: direction > 0 ? '6%' : '-6%' }
+                : { opacity: 0 }
+            }
+            animate={{ opacity: 1, x: 0 }}
+            exit={
+              !animationsEnabled
+                ? { opacity: 0 }
+                : transitionStyle === 'slide'
+                ? { opacity: 0, x: direction > 0 ? '-6%' : '6%' }
+                : { opacity: 0 }
+            }
+            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 will-change-[transform,opacity]"
+          >
+            <SmartImage
+              src={activeBanner.imageUrl || '/images/hero-luxury-atelier.jpg'}
+              alt={activeBanner.title}
+              priority
+              shimmerVariant="light"
+              containerClassName="relative w-full h-full bg-[#FFF5F8]"
+              className={`w-full h-full object-cover object-center transform-gpu ${
+                animationsEnabled && transitionStyle === 'kenburns' ? 'animate-kenburns' : ''
+              }`}
+            />
+            {/* Luminous White & Soft Blush Scrim for Luxury Daylight Aesthetic */}
+            <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-[#FFF5F8]/72 to-[#FFF5F8]/14 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-[#FFF5F8]/30 pointer-events-none" />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Subtle Architectural Rose-Pink Hairline Frame (Desktop) */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none hidden lg:block absolute inset-6 border border-[#E85D88]/20 rounded-2xl"
+        />
+
+        {/* Official Inline SVG MinalKhanLogo Glass Pill on Every Hero Banner */}
+        <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
+
+        {/* Slide Content with Staggered 3D Perspective Editorial Text Reveal */}
+        <div
+          className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
+          style={{ perspective: '900px' }}
         >
-          <SmartImage
-            src={activeBanner.imageUrl || '/images/hero-luxury-atelier.jpg'}
-            alt={activeBanner.title}
-            priority
-            shimmerVariant="light"
-            containerClassName="relative w-full h-full bg-[#FFF5F8]"
-            className={`w-full h-full object-cover object-center transform-gpu ${
-              animationsEnabled && transitionStyle === 'kenburns' ? 'animate-kenburns' : ''
-            }`}
-          />
-          {/* Luminous White & Soft Blush Scrim for Luxury Daylight Aesthetic */}
-          <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-[#FFF5F8]/72 to-[#FFF5F8]/14 pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-[#FFF5F8]/30 pointer-events-none" />
-        </motion.div>
-      </AnimatePresence>
-
-      {/* Subtle Architectural Rose-Pink Hairline Frame (Desktop) */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none hidden lg:block absolute inset-6 border border-[#E85D88]/20 rounded-2xl"
-      />
-
-      {/* Official Inline SVG MinalKhanLogo Glass Pill on Every Hero Banner */}
-      <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
-
-      {/* Slide Content with Staggered 3D Perspective Editorial Text Reveal */}
-      <div
-        className="relative z-10 max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-10 py-16 sm:py-24"
-        style={{ perspective: '900px' }}
-      >
         <AnimatePresence initial={false}>
           <motion.div
             key={`content-${activeBanner.id}`}
@@ -239,6 +252,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
           </div>
         </>
       )}
+      </div>
     </section>
   );
 };
