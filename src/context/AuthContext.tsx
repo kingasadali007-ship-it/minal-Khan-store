@@ -62,7 +62,7 @@ interface AuthContextType {
   ) => Promise<{ ok: boolean; error?: string }>;
   reverifyGoogleForCredentialReset: () => Promise<{ ok: boolean; error?: string }>;
   exitAdminKeyMode: () => Promise<void>;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: (loginHint?: string) => Promise<void>;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   signInWithEmail: (email: string, pass: string) => Promise<void>;
   signUpWithEmail: (email: string, pass: string, name: string) => Promise<void>;
@@ -247,6 +247,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const probeServerAuthStatus = useCallback(async (): Promise<AdminAuthStatus | null> => {
+    // Skip backend probe on static Cloudflare Pages production domain to avoid unnecessary failed requests
+    if (typeof window !== 'undefined') {
+      const host = window.location.hostname.toLowerCase();
+      if (host === 'minalkhan.store' || host === 'www.minalkhan.store' || host.endsWith('.pages.dev')) {
+        return null;
+      }
+    }
     try {
       const res = await fetch('/api/admin/auth/status', {
         headers: adminAuthToken ? { Authorization: `Bearer ${adminAuthToken}` } : {},
@@ -636,9 +643,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setAdminAuthStatus((prev) => (prev ? { ...prev, sessionValid: false } : null));
   }, [adminAuthToken]);
 
-  const signInWithGoogle = async () => {
+  const signInWithGoogle = async (loginHint?: string) => {
     const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ prompt: 'select_account', login_hint: ADMIN_EMAIL });
+    const params: Record<string, string> = { prompt: 'select_account' };
+    if (loginHint && loginHint.trim()) {
+      params.login_hint = loginHint.trim();
+    }
+    provider.setCustomParameters(params);
     const res = await signInWithPopup(auth, provider);
     if (res.user) {
       await fetchUserProfile(res.user);

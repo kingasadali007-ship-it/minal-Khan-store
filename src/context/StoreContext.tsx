@@ -762,7 +762,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       snap.forEach((docSnap) => {
         list.push({ id: docSnap.id, ...(docSnap.data() as Omit<NewsletterSubscriber, 'id'>) });
       });
-      list.sort((a, b) => new Date(b.subscribedAt).getTime() - new Date(a.subscribedAt).getTime());
+      list.sort(
+        (a, b) =>
+          (new Date(b.subscribedAt || 0).getTime() || 0) -
+          (new Date(a.subscribedAt || 0).getTime() || 0)
+      );
       setNewsletterSubscribers(list);
     } catch (err) {
       console.warn('Could not load newsletter subscribers:', err);
@@ -856,7 +860,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           snap.forEach((docSnap) => {
             ords.push({ id: docSnap.id, ...(docSnap.data() as Omit<Order, 'id'>) });
           });
-          ords.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          ords.sort(
+            (a, b) =>
+              (new Date(b.createdAt || 0).getTime() || 0) -
+              (new Date(a.createdAt || 0).getTime() || 0)
+          );
           setOrders(ords);
           markOnline();
         },
@@ -881,7 +889,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           snap.forEach((docSnap) => {
             ords.push({ id: docSnap.id, ...(docSnap.data() as Omit<Order, 'id'>) });
           });
-          ords.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+          ords.sort(
+            (a, b) =>
+              (new Date(b.createdAt || 0).getTime() || 0) -
+              (new Date(a.createdAt || 0).getTime() || 0)
+          );
           setOrders(ords);
           markOnline();
         },

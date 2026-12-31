@@ -89,7 +89,7 @@ export const AdminSecurityGate: React.FC<AdminSecurityGateProps> = ({ onExitAdmi
     setInfoMessage('');
     setGoogleBusy(true);
     try {
-      await signInWithGoogle();
+      await signInWithGoogle(adminEmail);
     } catch (err: unknown) {
       const code = (err as { code?: string })?.code || '';
       if (code === 'auth/popup-closed-by-user') {

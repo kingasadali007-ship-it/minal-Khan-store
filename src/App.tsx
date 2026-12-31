@@ -13,6 +13,7 @@ import { SponsoredCornerAd } from './components/SponsoredCornerAd';
 import { AdConsentBanner } from './components/AdConsentBanner';
 import { HomePage } from './pages/HomePage';
 import { OrderWhatsAppModal } from './components/OrderWhatsAppModal';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 const ShopPage = lazy(() => import('./pages/ShopPage').then((m) => ({ default: m.ShopPage })));
 const CategoriesPage = lazy(() => import('./pages/CategoriesPage').then((m) => ({ default: m.CategoriesPage })));
@@ -238,9 +239,15 @@ function AppContent() {
     return (
       <>
         <SEOHead currentView="admin" />
-        <Suspense fallback={RouteFallback}>
-          <AdminDashboard onExitAdmin={() => navigateToView('home')} />
-        </Suspense>
+        <ErrorBoundary
+          fallbackTitle="Admin Dashboard Error"
+          fallbackDescription="The Admin Dashboard encountered an unexpected issue. Your store and Firestore data remain intact."
+          onReturnHome={() => navigateToView('home')}
+        >
+          <Suspense fallback={RouteFallback}>
+            <AdminDashboard onExitAdmin={() => navigateToView('home')} />
+          </Suspense>
+        </ErrorBoundary>
       </>
     );
   }

@@ -34,11 +34,13 @@ import {
   Crown,
   Globe,
   Banknote,
+  Mail,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../components/ToastProvider';
 import { BrandLogo } from '../../components/BrandLogo';
+import { ErrorBoundary } from '../../components/ErrorBoundary';
 import { processAndCompressImage } from '../../utils/imageUtils';
 import {
   Product,
@@ -63,6 +65,7 @@ import { AdminFaqsTab } from './components/AdminFaqsTab';
 import { AdminBrandThemeTab } from './components/AdminBrandThemeTab';
 import { AdminNavSeoTab } from './components/AdminNavSeoTab';
 import { AdminPaidAdBoxesTab } from './components/AdminPaidAdBoxesTab';
+import { AdminContactMessagesTab } from './components/AdminContactMessagesTab';
 
 type AdminTabId =
   | 'overview'
@@ -73,6 +76,7 @@ type AdminTabId =
   | 'giftboxes'
   | 'orders'
   | 'customers'
+  | 'messages'
   | 'coupons'
   | 'brand'
   | 'homepage'
@@ -211,34 +215,50 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
     }
   }, [activeTab, isFirebaseAdmin, adminPinVerified, loadCustomersDirectory]);
 
-  // Derived metrics (MUST run before any early return)
+  // Safe fallbacks so empty or missing Firestore collections never crash the UI
+  const safeProducts = useMemo(() => (Array.isArray(products) ? products : []), [products]);
+  const safeCategories = useMemo(() => (Array.isArray(categories) ? categories : []), [categories]);
+  const safeOrders = useMemo(() => (Array.isArray(orders) ? orders : []), [orders]);
+  const safeCustomers = useMemo(() => (Array.isArray(customers) ? customers : []), [customers]);
+  const safeCoupons = useMemo(() => (Array.isArray(coupons) ? coupons : []), [coupons]);
+
+  // Derived metrics (ALL hooks MUST run before any early return)
   const kpis = useMemo(() => {
-    const totalRevenue = orders
-      .filter((o) => o.orderStatus !== 'Cancelled')
+    const totalRevenue = safeOrders
+      .filter((o) => o && o.orderStatus !== 'Cancelled')
       .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
-    const pendingOrders = orders.filter((o) =>
-      ['Payment Pending', 'New', 'Confirmed', 'Preparing'].includes(o.orderStatus)
+    const pendingOrders = safeOrders.filter(
+      (o) => o && ['Payment Pending', 'New', 'Confirmed', 'Preparing'].includes(o.orderStatus)
     ).length;
-    const lowStock = products.filter((p) => p.stock <= (p.lowStockThreshold ?? 5)).length;
+    const lowStock = safeProducts.filter(
+      (p) => p && (Number(p.stock) || 0) <= (p.lowStockThreshold ?? 5)
+    ).length;
     return { totalRevenue, pendingOrders, lowStock };
-  }, [orders, products]);
+  }, [safeOrders, safeProducts]);
 
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
+    if (!q) return safeProducts;
+    return safeProducts.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.category || '').toLowerCase().includes(q) ||
-        (p.subcategory || '').toLowerCase().includes(q) ||
-        (p.sku || '').toLowerCase().includes(q)
+        p &&
+        ((p.name || '').toLowerCase().includes(q) ||
+          (p.category || '').toLowerCase().includes(q) ||
+          (p.subcategory || '').toLowerCase().includes(q) ||
+          (p.sku || '').toLowerCase().includes(q))
     );
-  }, [products, productSearch]);
+  }, [safeProducts, productSearch]);
 
   const filteredOrders = useMemo(() => {
-    if (orderStatusFilter === 'All') return orders;
-    return orders.filter((o) => o.orderStatus === orderStatusFilter);
-  }, [orders, orderStatusFilter]);
+    if (orderStatusFilter === 'All') return safeOrders;
+    return safeOrders.filter((o) => o && o.orderStatus === orderStatusFilter);
+  }, [safeOrders, orderStatusFilter]);
+
+  const activeCategorySubcategories = useMemo(() => {
+    if (!editingProduct?.category) return [];
+    const matched = safeCategories.find((c) => c && c.name === editingProduct.category);
+    return Array.isArray(matched?.subcategories) ? matched.subcategories : [];
+  }, [safeCategories, editingProduct?.category]);
 
   // Enforce Admin Password + separate Security PIN gate (plus verified Google Admin in static Firebase mode)
   const needsGoogleInStaticMode = adminAuthStatus?.mode === 'firebase' && !isFirebaseAdmin;
@@ -561,12 +581,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
         { id: 'overview', label: 'Overview', icon: <LayoutDashboard className="w-4 h-4" /> },
         { id: 'orders', label: 'Orders', icon: <ShoppingBag className="w-4 h-4" />, badge: kpis.pendingOrders || undefined },
         { id: 'customers', label: 'Customers', icon: <Users className="w-4 h-4" /> },
+        { id: 'messages', label: 'Contact Messages', icon: <Mail className="w-4 h-4" /> },
       ],
     },
     {
       label: 'Catalog',
       items: [
-        { id: 'products', label: 'Products', icon: <Package className="w-4 h-4" />, badge: products.length || undefined },
+        { id: 'products', label: 'Products', icon: <Package className="w-4 h-4" />, badge: safeProducts.length || undefined },
         { id: 'inventory', label: 'Inventory', icon: <Warehouse className="w-4 h-4" />, badge: kpis.lowStock || undefined },
         { id: 'categories', label: 'Categories', icon: <FolderTree className="w-4 h-4" /> },
         { id: 'occasions', label: 'Occasions', icon: <CalendarHeart className="w-4 h-4" /> },
@@ -581,7 +602,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
         { id: 'navseo', label: 'Navigation, SEO & Mail', icon: <Globe className="w-4 h-4" /> },
         { id: 'paid_ads', label: '6 Paid Ad Slots', icon: <Banknote className="w-4 h-4" /> },
         { id: 'promo', label: 'Promo & AdSense', icon: <Megaphone className="w-4 h-4" /> },
-        { id: 'coupons', label: 'Coupons', icon: <TicketPercent className="w-4 h-4" />, badge: coupons.length || undefined },
+        { id: 'coupons', label: 'Coupons', icon: <TicketPercent className="w-4 h-4" />, badge: safeCoupons.length || undefined },
       ],
     },
     {
@@ -603,12 +624,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
     },
   ];
 
-  const activeCategorySubcategories = useMemo(() => {
-    if (!editingProduct?.category) return [];
-    return categories.find((c) => c.name === editingProduct.category)?.subcategories || [];
-  }, [categories, editingProduct?.category]);
-
-  const announcements: AnnouncementItem[] = settingsForm.announcements || [];
+  const announcements: AnnouncementItem[] = Array.isArray(settingsForm?.announcements)
+    ? settingsForm.announcements
+    : [];
 
   return (
     <div className="min-h-screen bg-[#f6f3ed] text-[#0A0A0A] flex">
@@ -756,6 +774,12 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
 
         {/* Workspace */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
+          <ErrorBoundary
+            resetKey={activeTab}
+            fallbackTitle="Admin Section Unavailable"
+            fallbackDescription="This dashboard tab ran into an unexpected display error. Try again or switch to another section."
+            onReturnHome={onExitAdmin}
+          >
           {/* OVERVIEW */}
           {activeTab === 'overview' && (
             <div className="space-y-8">
@@ -899,18 +923,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                             )}
                           </td>
                           <td className="px-4 py-3 tabular-nums">
-                            {p.salePrice && p.salePrice > 0 ? (
+                            {Number(p.salePrice) > 0 ? (
                               <div>
                                 <span className="font-bold text-[#0A0A0A]">
-                                  PKR {p.salePrice.toLocaleString()}
+                                  PKR {Number(p.salePrice || 0).toLocaleString()}
                                 </span>
                                 <span className="block text-[10px] text-stone-400 line-through">
-                                  PKR {p.price.toLocaleString()}
+                                  PKR {Number(p.price || 0).toLocaleString()}
                                 </span>
                               </div>
                             ) : (
                               <span className="font-bold text-[#0A0A0A]">
-                                PKR {p.price.toLocaleString()}
+                                PKR {Number(p.price || 0).toLocaleString()}
                               </span>
                             )}
                           </td>
@@ -1773,15 +1797,15 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
 
                         <div className="space-y-1.5 text-xs">
                           <p className="font-bold text-stone-700 uppercase tracking-wider text-[10px]">
-                            Items ({selectedOrder.items.length})
+                            Items ({Array.isArray(selectedOrder.items) ? selectedOrder.items.length : 0})
                           </p>
-                          {selectedOrder.items.map((item, idx) => (
+                          {(Array.isArray(selectedOrder.items) ? selectedOrder.items : []).map((item, idx) => (
                             <div key={idx} className="flex justify-between gap-2 text-stone-700">
                               <span className="line-clamp-1">
-                                {item.quantity}× {item.name}
+                                {item?.quantity || 0}× {item?.name || 'Item'}
                               </span>
                               <span className="tabular-nums font-medium shrink-0">
-                                PKR {Number(item.subtotal).toLocaleString()}
+                                PKR {Number(item?.subtotal || 0).toLocaleString()}
                               </span>
                             </div>
                           ))}
@@ -1930,7 +1954,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                             </button>
                           </div>
 
-                          {selectedOrder.paymentHistory && selectedOrder.paymentHistory.length > 0 && (
+                          {Array.isArray(selectedOrder.paymentHistory) && selectedOrder.paymentHistory.length > 0 && (
                             <div className="pt-2 border-t border-[#e5dfd3] space-y-1.5">
                               <p className="text-[10px] font-bold uppercase tracking-wider text-stone-500">
                                 Payment History
@@ -1942,13 +1966,13 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                                     className="text-[10px] bg-white rounded-lg border border-stone-200 px-2.5 py-1.5"
                                   >
                                     <div className="flex items-center justify-between gap-2 font-bold text-[#0A0A0A]">
-                                      <span>{h.status}</span>
+                                      <span>{h?.status || 'Updated'}</span>
                                       <span className="text-stone-400 font-normal">
-                                        {new Date(h.at).toLocaleDateString()}
+                                        {h?.at ? new Date(h.at).toLocaleDateString() : '—'}
                                       </span>
                                     </div>
-                                    <p className="text-stone-600 mt-0.5">{h.note}</p>
-                                    {h.by && (
+                                    <p className="text-stone-600 mt-0.5">{h?.note || ''}</p>
+                                    {h?.by && (
                                       <p className="text-stone-400 text-[9px]">By {h.by}</p>
                                     )}
                                   </div>
@@ -2085,11 +2109,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-stone-100">
-                      {customers.map((c) => {
-                        const custOrders = orders.filter(
+                      {safeCustomers.map((c) => {
+                        const custOrders = safeOrders.filter(
                           (o) =>
                             o.userId === c.id ||
-                            (c.email && o.customerEmail?.toLowerCase() === c.email.toLowerCase())
+                            (c.email && (o.customerEmail || '').toLowerCase() === c.email.toLowerCase())
                         );
                         const spend = custOrders.reduce(
                           (sum, o) => sum + (Number(o.totalAmount) || 0),
@@ -2098,8 +2122,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                         return (
                           <tr key={c.id} className="hover:bg-[#faf7f2]">
                             <td className="px-4 py-3">
-                              <p className="font-bold text-[#0A0A0A]">{c.name}</p>
-                              <p className="text-[11px] text-stone-500">{c.email}</p>
+                              <p className="font-bold text-[#0A0A0A]">{c.name || 'Customer'}</p>
+                              <p className="text-[11px] text-stone-500">{c.email || '—'}</p>
                             </td>
                             <td className="px-4 py-3 text-stone-600">
                               {c.city || '—'} · {c.phone || '—'}
@@ -2119,6 +2143,9 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
               )}
             </div>
           )}
+
+          {/* CONTACT MESSAGES */}
+          {activeTab === 'messages' && <AdminContactMessagesTab />}
 
           {/* COUPONS */}
           {activeTab === 'coupons' && <AdminCouponsTab />}
@@ -2350,6 +2377,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
 
           {/* SECURITY */}
           {activeTab === 'security' && <AdminSecurityTab onExitAdmin={onExitAdmin} />}
+          </ErrorBoundary>
         </main>
       </div>
 

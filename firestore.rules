@@ -56,6 +56,19 @@ service cloud.firestore {
         && data.updatedBy is string && data.updatedBy == request.auth.uid;
     }
 
+    function isValidContactMessageCreate(data) {
+      return data.keys().hasAll(['name', 'email', 'subject', 'message', 'status', 'createdAt'])
+        && data.keys().hasOnly(['name', 'email', 'phone', 'subject', 'message', 'status', 'createdAt'])
+        && data.name is string && data.name.size() > 0 && data.name.size() <= 120
+        && data.email is string && data.email.size() >= 5 && data.email.size() <= 160
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && (!('phone' in data) || (data.phone is string && data.phone.size() <= 30))
+        && data.subject is string && data.subject.size() > 0 && data.subject.size() <= 120
+        && data.message is string && data.message.size() >= 3 && data.message.size() <= 2000
+        && data.status is string && data.status == 'New'
+        && data.createdAt == request.time;
+    }
+
     // Public catalog collections: anyone can read; only authorized admins can modify
     match /products/{productId} {
       allow read: if true;
@@ -183,6 +196,34 @@ service cloud.firestore {
           'updatedBy'
         ]);
       allow delete: if isAdmin() && isValidId(docId) && docId == 'pin_config';
+    }
+
+    // Promotional & Collection Banners (public read, admin write)
+    match /banners/{bannerId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(bannerId);
+    }
+
+    // Public Display Advertisements (no private advertiser financials or PII)
+    match /ads/{adId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin() && isValidId(adId);
+    }
+
+    // Admin-managed Customer Directory (PII isolated — strictly admin-only)
+    match /customers/{customerId} {
+      allow read, create, update, delete: if isAdmin() && isValidId(customerId);
+    }
+
+    // Contact Messages (public validated create; PII isolated — admin-only read/update/delete)
+    match /contact_messages/{messageId} {
+      allow create: if isValidId(messageId) && isValidContactMessageCreate(request.resource.data);
+      allow read: if isAdmin();
+      allow update: if isAdmin()
+        && isValidId(messageId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['New', 'Read', 'Resolved'];
+      allow delete: if isAdmin() && isValidId(messageId);
     }
   }
 }

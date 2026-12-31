@@ -230,6 +230,78 @@
         "updatedBy": { "type": "string", "maxLength": 128 }
       },
       "required": ["pinHash", "pinSalt", "iterations", "algorithm", "updatedAt", "updatedBy"]
+    },
+    "Banner": {
+      "title": "Banner",
+      "description": "Homepage and collection promotional banner display record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 140 },
+        "subtitle": { "type": "string", "maxLength": 300 },
+        "imageUrl": { "type": "string", "maxLength": 300000 },
+        "ctaText": { "type": "string", "maxLength": 60 },
+        "ctaLink": { "type": "string", "maxLength": 300 },
+        "placement": { "type": "string", "maxLength": 40 },
+        "order": { "type": "number" },
+        "isActive": { "type": "boolean" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "imageUrl", "isActive"]
+    },
+    "Ad": {
+      "title": "Ad",
+      "description": "Public display advertisement item (no private financial or advertiser contact data)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string", "maxLength": 140 },
+        "advertiserName": { "type": "string", "maxLength": 120 },
+        "mediaUrl": { "type": "string", "maxLength": 300000 },
+        "mediaType": { "type": "string", "enum": ["image", "video"] },
+        "destinationUrl": { "type": "string", "maxLength": 400 },
+        "placement": { "type": "string", "maxLength": 40 },
+        "isActive": { "type": "boolean" },
+        "startDate": { "type": "string", "maxLength": 20 },
+        "expiryDate": { "type": "string", "maxLength": 20 },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["title", "isActive"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Admin-managed customer CRM profile (PII isolated, strictly admin-only)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "city": { "type": "string", "maxLength": 80 },
+        "address": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 600 },
+        "totalOrders": { "type": "number" },
+        "totalSpend": { "type": "number" },
+        "createdAt": { "type": "string" },
+        "updatedAt": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "ContactMessage": {
+      "title": "ContactMessage",
+      "description": "Customer inquiry message submitted from Contact page (PII isolated, admin read/manage)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 160 },
+        "phone": { "type": "string", "maxLength": 30 },
+        "subject": { "type": "string", "maxLength": 120 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["New", "Read", "Resolved"] },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["name", "email", "subject", "message", "status", "createdAt"]
     }
   },
   "firestore": {
@@ -248,6 +320,10 @@
     "/newsletter_subscribers/{subId}": { "schema": "NewsletterSubscriber", "description": "Newsletter email subscribers" },
     "/paid_ad_slots/{slotId}": { "schema": "PaidAdSlot", "description": "Six homepage paid advertising slots (public display)" },
     "/paid_ad_records/{recordId}": { "schema": "PaidAdRecord", "description": "Private advertiser payment records (admin only)" },
-    "/admin_security/{docId}": { "schema": "AdminSecurityPin", "description": "Admin security PIN hash configuration (admin only)" }
+    "/admin_security/{docId}": { "schema": "AdminSecurityPin", "description": "Admin security PIN hash configuration (admin only)" },
+    "/banners/{bannerId}": { "schema": "Banner", "description": "Promotional and collection banners (public read, admin write)" },
+    "/ads/{adId}": { "schema": "Ad", "description": "Public display advertisements (public read, admin write)" },
+    "/customers/{customerId}": { "schema": "Customer", "description": "Admin-managed customer directory (admin only)" },
+    "/contact_messages/{messageId}": { "schema": "ContactMessage", "description": "Customer contact inquiries (public create, admin read/manage)" }
   }
 }
