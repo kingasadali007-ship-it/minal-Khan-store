@@ -22,21 +22,14 @@ import { ProductCard } from '../components/ProductCard';
 import { SectionReveal, ProductSkeletonGrid } from '../components/MotionPrimitives';
 import { BannerLogoMark } from '../components/BannerLogoMark';
 import { BrandLogo } from '../components/BrandLogo';
-import { AdBrandOverlay } from '../components/AdBrandOverlay';
-import { AdSenseUnit, AdUnitStatus } from '../components/AdSenseUnit';
-import { PaidAdBoxesSection } from '../components/PaidAdBoxesSection';
 import { SmartImage } from '../components/SmartImage';
 import { Product } from '../types';
 import { DEFAULT_SECONDARY_PROMOS, mergeHomepageSections } from '../utils/seedData';
-import {
-  canActivateAdSenseInline,
-  getAdDeviceVisibilityClass,
-  getInlineAdSenseSlotId,
-} from '../utils/adConfig';
 
 interface HomePageProps {
   setCurrentView: (view: string) => void;
   onSelectProduct: (product: Product) => void;
+  onQuickView?: (product: Product) => void;
   onInstantWhatsApp: (product: Product) => void;
   onSelectCategoryFilter: (categoryName: string) => void;
   onSelectOccasionFilter: (occasionName: string) => void;
@@ -45,6 +38,7 @@ interface HomePageProps {
 export const HomePage: React.FC<HomePageProps> = ({
   setCurrentView,
   onSelectProduct,
+  onQuickView,
   onInstantWhatsApp,
   onSelectCategoryFilter,
   onSelectOccasionFilter,
@@ -184,7 +178,6 @@ export const HomePage: React.FC<HomePageProps> = ({
   }, [storeSettings.secondaryPromos]);
 
   const promo = storeSettings.promoBanner;
-  const sponsored = storeSettings.sponsoredAd;
   const cleanPhone = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
 
   const navigateFromLink = (link?: string, fallback = 'shop') => {
@@ -220,19 +213,6 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
-  const [inlineAdStatus, setInlineAdStatus] = useState<AdUnitStatus>('idle');
-  const adDeviceClass = getAdDeviceVisibilityClass(sponsored);
-  const inlineAdSenseActive =
-    canActivateAdSenseInline(sponsored) && adDeviceClass !== 'hidden';
-  const showInlinePartner =
-    Boolean(sponsored?.enabled) &&
-    sponsored?.mode !== 'adsense' &&
-    sponsored?.mode !== 'custom' &&
-    Boolean(sponsored?.title?.trim()) &&
-    adDeviceClass !== 'hidden' &&
-    (sponsored?.placement === 'lower-home' ||
-      sponsored?.placement === 'both' ||
-      sponsored?.placement === 'mid-home');
 
   const renderProductShelf = (
     keyId: string,
@@ -242,22 +222,22 @@ export const HomePage: React.FC<HomePageProps> = ({
   ) => {
     if (!loading && items.length === 0) return null;
     return (
-      <section key={keyId} className={`py-16 sm:py-22 ${defaults.bgClass} border-t border-[#D89682]/15`}>
+      <section key={keyId} className={`py-16 sm:py-22 ${defaults.bgClass} border-t border-[#FCE4EC]`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <SectionReveal
             enabled={animEnabled}
-            className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+            className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
           >
             <div className="space-y-2">
-              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+              <p className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                 {defaults.showIcon && <TrendingUp className="w-3.5 h-3.5" />}
                 <span>{sec.badge || defaults.badge}</span>
               </p>
-              <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] tracking-wide">
+              <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] tracking-wide">
                 {sec.title || defaults.title}
               </h2>
               {sec.subtitle && (
-                <p className="text-xs sm:text-sm text-[#e8dfd0]/65 max-w-xl font-light">
+                <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-xl font-normal">
                   {sec.subtitle}
                 </p>
               )}
@@ -265,7 +245,7 @@ export const HomePage: React.FC<HomePageProps> = ({
             <button
               type="button"
               onClick={() => navigateFromLink(sec.ctaLink, 'shop')}
-              className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+              className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
             >
               <span>{sec.ctaText || defaults.cta}</span>
               <ArrowRight className="w-3.5 h-3.5" />
@@ -273,15 +253,16 @@ export const HomePage: React.FC<HomePageProps> = ({
           </SectionReveal>
 
           {loading && products.length === 0 ? (
-            <ProductSkeletonGrid count={4} variant="dark" />
+            <ProductSkeletonGrid count={4} variant="light" />
           ) : (
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
               {items.map((prod, idx) => (
                 <SectionReveal key={`${keyId}-${prod.id}`} enabled={animEnabled} delay={Math.min(idx * 0.04, 0.2)}>
                   <ProductCard
                     product={prod}
-                    variant="dark"
+                    variant="light"
                     onSelectProduct={onSelectProduct}
+                    onQuickView={onQuickView}
                     onInstantWhatsApp={onInstantWhatsApp}
                   />
                 </SectionReveal>
@@ -305,21 +286,21 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       case 'categories':
         return (
-          <section key="categories" className="py-16 sm:py-22 bg-[#0A0A0A]">
+          <section key="categories" className="py-16 sm:py-22 bg-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'All Departments'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] tracking-wide">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] tracking-wide">
                     {sec.title || 'Shop by Category'}
                   </h2>
                   {sec.subtitle && (
-                    <p className="text-xs sm:text-sm text-[#e8dfd0]/65 max-w-xl font-light">
+                    <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-xl font-normal">
                       {sec.subtitle}
                     </p>
                   )}
@@ -327,7 +308,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setCurrentView('categories')}
-                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                 >
                   <span>View All Departments</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -346,27 +327,27 @@ export const HomePage: React.FC<HomePageProps> = ({
                       <button
                         type="button"
                         onClick={() => onSelectCategoryFilter(cat.name)}
-                        className="group w-full relative aspect-[4/5] overflow-hidden bg-[#141110] border border-[#D89682]/20 hover:border-[#D89682]/70 transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
+                        className="group w-full relative aspect-[4/5] rounded-2xl overflow-hidden bg-[#FFF5F8] border border-[#FCE4EC] hover:border-[#E85D88] shadow-[0_6px_22px_-12px_rgba(232,93,136,0.22)] hover:shadow-[0_14px_30px_-14px_rgba(217,74,119,0.28)] transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
                       >
                         <SmartImage
                           src={cat.imageUrl || '/images/hero-luxury-atelier.jpg'}
                           alt={cat.name}
                           priority={idx < 5}
-                          shimmerVariant="dark"
+                          shimmerVariant="light"
                           className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                         />
-                        <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent pointer-events-none" />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#1F1F1F]/78 via-[#1F1F1F]/18 to-transparent pointer-events-none" />
                         <BannerLogoMark compact positionOverride="top-left" />
                         {cat.isFeatured && (
-                          <span className="absolute top-2.5 right-2.5 z-20 px-2 py-0.5 bg-gradient-to-r from-[#9E5B49] to-[#D89682] text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.14em] rounded-full">
+                          <span className="absolute top-2.5 right-2.5 z-20 px-2.5 py-0.5 bg-[#E85D88] text-white text-[9px] font-bold uppercase tracking-[0.14em] rounded-full shadow-xs">
                             Featured
                           </span>
                         )}
                         <div className="absolute bottom-4 left-4 right-4 space-y-1">
-                          <h3 className="font-display text-sm sm:text-base font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors tracking-wide">
+                          <h3 className="font-display text-sm sm:text-base font-semibold text-white group-hover:text-[#FCE4EC] transition-colors tracking-wide">
                             {cat.name}
                           </h3>
-                          <p className="text-[10px] text-[#e8dfd0]/65 truncate tracking-wide tabular-nums">
+                          <p className="text-[10px] text-white/85 truncate tracking-wide tabular-nums">
                             {count} {count === 1 ? 'Product' : 'Products'}
                             {cat.subcategories && cat.subcategories.length > 0
                               ? ` · ${cat.subcategories[0]}`
@@ -386,22 +367,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="featured"
-            className="py-16 sm:py-22 bg-[#0D0B0B] border-t border-[#D89682]/15"
+            className="py-16 sm:py-22 bg-[#FFF5F8] border-t border-[#FCE4EC]"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'Signature Picks'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] tracking-wide">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] tracking-wide">
                     {sec.title || 'Featured Products'}
                   </h2>
                   {sec.subtitle && (
-                    <p className="text-xs sm:text-sm text-[#e8dfd0]/65 max-w-xl font-light">
+                    <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-xl font-normal">
                       {sec.subtitle}
                     </p>
                   )}
@@ -409,7 +390,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setCurrentView('shop')}
-                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                 >
                   <span>Shop All Products</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -417,15 +398,15 @@ export const HomePage: React.FC<HomePageProps> = ({
               </SectionReveal>
 
               {loading && products.length === 0 ? (
-                <ProductSkeletonGrid count={4} variant="dark" />
+                <ProductSkeletonGrid count={4} variant="light" />
               ) : featuredProducts.length === 0 ? (
-                <div className="border border-[#D89682]/25 bg-[#121010] p-14 text-center space-y-3">
-                  <Gift className="w-10 h-10 text-[#D89682] mx-auto" />
-                  <h3 className="font-display text-lg font-semibold text-[#faf7f2]">
+                <div className="rounded-2xl border border-[#FCE4EC] bg-white p-14 text-center space-y-3">
+                  <Gift className="w-10 h-10 text-[#E85D88] mx-auto" />
+                  <h3 className="font-display text-lg font-semibold text-[#1F1F1F]">
                     Our New Collection Is Arriving Soon
                   </h3>
-                  <p className="text-xs text-[#e8dfd0]/60 max-w-md mx-auto">
-                    Products added in the Admin Panel appear here automatically.
+                  <p className="text-xs text-[#4A4A4A] max-w-md mx-auto">
+                    Our curated collection is being refreshed right now. Please check back shortly or message our concierge on WhatsApp.
                   </p>
                 </div>
               ) : (
@@ -438,9 +419,10 @@ export const HomePage: React.FC<HomePageProps> = ({
                     >
                       <ProductCard
                         product={prod}
-                        variant="dark"
+                        variant="light"
                         priority={idx < 4}
                         onSelectProduct={onSelectProduct}
+                        onQuickView={onQuickView}
                         onInstantWhatsApp={onInstantWhatsApp}
                       />
                     </SectionReveal>
@@ -454,35 +436,35 @@ export const HomePage: React.FC<HomePageProps> = ({
       case 'promo_dual':
         if (secondaryPromos.length === 0) return null;
         return (
-          <section key="promo_dual" className="py-12 sm:py-16 bg-[#0A0A0A] border-t border-[#D89682]/15">
+          <section key="promo_dual" className="py-12 sm:py-16 bg-white border-t border-[#FCE4EC]">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
                 {secondaryPromos.map((card, idx) => (
                   <SectionReveal key={card.id} enabled={animEnabled} delay={idx * 0.06}>
-                    <div className="group relative min-h-[260px] sm:min-h-[300px] overflow-hidden border border-[#D89682]/25 hover:border-[#D89682]/65 transition-colors bg-[#141110] flex items-end">
+                    <div className="group relative min-h-[260px] sm:min-h-[300px] rounded-2xl overflow-hidden border border-[#FCE4EC] hover:border-[#E85D88] shadow-[0_10px_30px_-16px_rgba(232,93,136,0.22)] transition-colors bg-[#FFF5F8] flex items-end">
                       <BannerLogoMark sizeOverride="sm" />
                       <SmartImage
                         src={card.imageUrl || '/images/hero-custom-giftbox.jpg'}
                         alt={card.title}
-                        shimmerVariant="dark"
+                        shimmerVariant="light"
                         containerClassName="absolute inset-0"
-                        className="w-full h-full object-cover opacity-55 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
+                        className="w-full h-full object-cover opacity-85 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/96 via-[#0A0A0A]/65 to-[#0A0A0A]/25 pointer-events-none" />
-                      <div className="relative z-10 p-6 sm:p-8 space-y-3 max-w-md">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+                      <div className="absolute inset-0 bg-gradient-to-t from-white/95 via-[#FFF5F8]/70 to-transparent pointer-events-none" />
+                      <div className="relative z-10 p-6 sm:p-8 space-y-2.5 max-w-md">
+                        <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#D94A77]">
                           {card.eyebrow}
                         </p>
-                        <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#faf7f2] leading-snug">
+                        <h3 className="font-display text-xl sm:text-2xl font-semibold text-[#1F1F1F] leading-snug">
                           {card.title}
                         </h3>
-                        <p className="text-xs text-[#e8dfd0]/75 leading-relaxed font-light">
+                        <p className="text-xs text-[#4A4A4A] leading-relaxed font-normal">
                           {card.subtitle}
                         </p>
                         <button
                           type="button"
                           onClick={() => navigateFromLink(card.ctaLink)}
-                          className="inline-flex items-center gap-2 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5C7B8] hover:text-[#faf7f2] cursor-pointer"
+                          className="inline-flex items-center gap-2 pt-1 text-[11px] font-bold uppercase tracking-[0.18em] text-[#D94A77] hover:text-[#1F1F1F] cursor-pointer"
                         >
                           <span>{card.ctaText || 'Explore Now'}</span>
                           <ArrowRight className="w-3.5 h-3.5" />
@@ -501,7 +483,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           badge: 'Just Landed',
           title: 'New Arrivals',
           cta: 'View All New',
-          bgClass: 'bg-[#0D0B0B]',
+          bgClass: 'bg-[#FFF5F8]',
         });
 
       case 'promo_banner':
@@ -509,7 +491,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="promo_banner"
-            className="relative bg-glossy-obsidian text-[#faf7f2] overflow-hidden border-y border-[#D89682]/30"
+            className="relative bg-blush-luxe text-[#1F1F1F] overflow-hidden border-y border-[#FCE4EC]"
           >
             <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
             {promo.imageUrl && (
@@ -517,32 +499,32 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <SmartImage
                   src={promo.imageUrl}
                   alt={promo.headline}
-                  shimmerVariant="dark"
+                  shimmerVariant="light"
                   className="w-full h-full object-cover opacity-35"
                 />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A] via-[#0A0A0A]/85 to-[#0A0A0A]/55 pointer-events-none" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#FFF5F8]/95 via-[#FFF5F8]/84 to-white/60 pointer-events-none" />
               </div>
             )}
             <SectionReveal
               enabled={animEnabled}
               className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20"
             >
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
+              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8 bg-white/82 backdrop-blur-md border border-[#FCE4EC] rounded-3xl p-7 sm:p-10 shadow-[0_18px_46px_-22px_rgba(217,74,119,0.2)]">
                 <div className="space-y-3 max-w-2xl">
-                  <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <div className="flex items-center gap-2.5 text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     <Tag className="w-3.5 h-3.5" />
                     <span>{promo.eyebrow}</span>
                   </div>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] leading-tight">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] leading-tight">
                     {promo.headline}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#e8dfd0]/75 leading-relaxed font-light">
+                  <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed font-normal">
                     {promo.subtext}
                   </p>
                   {promo.highlightCode && (
-                    <p className="text-xs text-[#F5C7B8] font-medium pt-1">
+                    <p className="text-xs text-[#D94A77] font-medium pt-1">
                       Complimentary code{' '}
-                      <strong className="tracking-[0.2em] font-mono border-b border-[#D89682]/50 pb-0.5">
+                      <strong className="tracking-[0.2em] font-mono bg-[#FCE4EC] px-2.5 py-0.5 rounded-full border border-[#F5B8CC]">
                         {promo.highlightCode}
                       </strong>
                     </p>
@@ -553,8 +535,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                   type="button"
                   onClick={() => navigateFromLink(promo.ctaLink)}
                   className={`${
-                    goldShimmer ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                  } px-9 py-3.5 text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap`}
+                    goldShimmer ? 'btn-gold-shimmer' : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
+                  } rounded-full px-9 py-3.5 text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2.5 shrink-0 cursor-pointer whitespace-nowrap`}
                 >
                   <span>{promo.ctaText || 'Explore Offer'}</span>
                   <ArrowRight className="w-4 h-4" />
@@ -567,34 +549,35 @@ export const HomePage: React.FC<HomePageProps> = ({
       case 'best_sellers':
         if (!loading && bestSellers.length === 0) return null;
         return (
-          <section key="best_sellers" className="py-16 sm:py-22 bg-[#0A0A0A]">
+          <section key="best_sellers" className="py-16 sm:py-22 bg-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
                 className="text-center max-w-2xl mx-auto space-y-2.5"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                   {sec.badge || 'Most Loved'}
                 </p>
-                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] tracking-wide">
+                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] tracking-wide">
                   {sec.title || 'Best Sellers'}
                 </h2>
                 <div className="mk-gold-rule w-24 mx-auto" />
                 {sec.subtitle && (
-                  <p className="text-xs sm:text-sm text-[#e8dfd0]/65 font-light">{sec.subtitle}</p>
+                  <p className="text-xs sm:text-sm text-[#4A4A4A] font-normal">{sec.subtitle}</p>
                 )}
               </SectionReveal>
 
               {loading && products.length === 0 ? (
-                <ProductSkeletonGrid count={4} variant="dark" />
+                <ProductSkeletonGrid count={4} variant="light" />
               ) : (
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6">
                   {bestSellers.map((prod, idx) => (
                     <SectionReveal key={prod.id} enabled={animEnabled} delay={idx * 0.05}>
                       <ProductCard
                         product={prod}
-                        variant="dark"
+                        variant="light"
                         onSelectProduct={onSelectProduct}
+                        onQuickView={onQuickView}
                         onInstantWhatsApp={onInstantWhatsApp}
                       />
                     </SectionReveal>
@@ -610,7 +593,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           badge: 'In Demand',
           title: 'Trending Now',
           cta: 'Explore All',
-          bgClass: 'bg-[#0D0B0B]',
+          bgClass: 'bg-[#FFF5F8]',
           showIcon: true,
         });
 
@@ -618,41 +601,41 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="box_builder"
-            className="relative bg-glossy-obsidian text-[#faf7f2] overflow-hidden border-y border-[#D89682]/20"
+            className="relative bg-blush-luxe text-[#1F1F1F] overflow-hidden border-y border-[#FCE4EC]"
           >
             <BannerLogoMark sizeOverride="md" positionOverride="top-left" />
             <div className="absolute inset-0">
               <SmartImage
                 src={sec.backgroundImageUrl || '/images/banner-bespoke-builder.jpg'}
                 alt="Build your bespoke box"
-                shimmerVariant="dark"
-                className="w-full h-full object-cover opacity-50"
+                shimmerVariant="light"
+                className="w-full h-full object-cover opacity-55"
               />
-              <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/80 to-[#0A0A0A]/35 pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-r from-white/95 via-[#FFF5F8]/78 to-[#FFF5F8]/20 pointer-events-none" />
             </div>
 
             <SectionReveal
               enabled={animEnabled}
-              className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-26"
+              className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 sm:py-24"
             >
-              <div className="max-w-xl space-y-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+              <div className="max-w-xl space-y-5 bg-white/88 backdrop-blur-md border border-[#FCE4EC] rounded-3xl p-7 sm:p-10 shadow-[0_20px_50px_-24px_rgba(217,74,119,0.22)]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                   {sec.badge || 'Bespoke Atelier'}
                 </p>
-                <h2 className="font-display text-3xl sm:text-5xl font-semibold text-[#faf7f2] leading-tight">
+                <h2 className="font-display text-3xl sm:text-5xl font-semibold text-[#1F1F1F] leading-tight">
                   {sec.title || 'Build Your Own Box'}
                 </h2>
-                <p className="text-sm text-[#e8dfd0]/80 leading-relaxed font-light">
+                <p className="text-sm text-[#4A4A4A] leading-relaxed font-normal">
                   {sec.subtitle ||
                     'Select matte black or ivory keepsake packaging, curate signature items inside, choose satin ribbon styling, and include a personal note card.'}
                 </p>
-                <div className="pt-3">
+                <div className="pt-2">
                   <button
                     type="button"
                     onClick={() => setCurrentView('box-builder')}
                     className={`${
-                      goldShimmer ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                    } px-9 py-3.5 text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap`}
+                      goldShimmer ? 'btn-gold-shimmer' : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
+                    } rounded-full px-9 py-3.5 text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2.5 cursor-pointer whitespace-nowrap`}
                   >
                     <Gift className="w-4 h-4" />
                     <span>{sec.ctaText || 'Start Building Your Box'}</span>
@@ -669,28 +652,28 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="sale"
-            className="py-16 sm:py-22 bg-[#0A0A0A] border-b border-[#D89682]/20"
+            className="py-16 sm:py-22 bg-white border-b border-[#FCE4EC]"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'Limited Privileges'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
                     {sec.title || 'Special Offers & Discounts'}
                   </h2>
                   {sec.subtitle && (
-                    <p className="text-xs sm:text-sm text-[#e8dfd0]/65 font-light">{sec.subtitle}</p>
+                    <p className="text-xs sm:text-sm text-[#4A4A4A] font-normal">{sec.subtitle}</p>
                   )}
                 </div>
                 <button
                   type="button"
                   onClick={() => setCurrentView('shop')}
-                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>View Sale</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -702,8 +685,9 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <ProductCard
                     key={prod.id}
                     product={prod}
-                    variant="dark"
+                    variant="light"
                     onSelectProduct={onSelectProduct}
+                    onQuickView={onQuickView}
                     onInstantWhatsApp={onInstantWhatsApp}
                   />
                 ))}
@@ -717,7 +701,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           badge: 'Curated For You',
           title: 'Recommended Selections',
           cta: 'Browse Catalog',
-          bgClass: 'bg-[#0D0B0B]',
+          bgClass: 'bg-[#FFF5F8]',
         });
 
       case 'recently_added':
@@ -725,7 +709,7 @@ export const HomePage: React.FC<HomePageProps> = ({
           badge: 'Latest Catalog',
           title: 'Recently Added',
           cta: 'See All Latest',
-          bgClass: 'bg-[#0A0A0A]',
+          bgClass: 'bg-white',
         });
 
       case 'occasions':
@@ -734,22 +718,22 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key={sec.id}
-            className="py-16 sm:py-22 bg-[#0D0B0B] border-t border-[#D89682]/15"
+            className="py-16 sm:py-22 bg-[#FFF5F8] border-t border-[#FCE4EC]"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'Occasions & Seasons'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2] tracking-wide">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F] tracking-wide">
                     {sec.title || 'Seasonal Collections'}
                   </h2>
                   {sec.subtitle && (
-                    <p className="text-xs sm:text-sm text-[#e8dfd0]/65 max-w-xl font-light">
+                    <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-xl font-normal">
                       {sec.subtitle}
                     </p>
                   )}
@@ -757,7 +741,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                 <button
                   type="button"
                   onClick={() => setCurrentView('occasions')}
-                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer self-start sm:self-auto whitespace-nowrap"
                 >
                   <span>All Collections</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -770,21 +754,21 @@ export const HomePage: React.FC<HomePageProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectOccasionFilter(col.name)}
-                      className="group w-full relative aspect-[3/4] overflow-hidden bg-[#141110] border border-[#D89682]/20 hover:border-[#D89682]/70 transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
+                      className="group w-full relative aspect-[3/4] rounded-2xl overflow-hidden bg-[#FFF5F8] border border-[#FCE4EC] hover:border-[#E85D88] shadow-[0_6px_22px_-12px_rgba(232,93,136,0.22)] hover:shadow-[0_14px_30px_-14px_rgba(217,74,119,0.28)] transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation text-left cursor-pointer"
                     >
                       <SmartImage
                         src={col.imageUrl}
                         alt={col.name}
-                        shimmerVariant="dark"
+                        shimmerVariant="light"
                         className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/35 to-transparent pointer-events-none" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-[#1F1F1F]/78 via-[#1F1F1F]/18 to-transparent pointer-events-none" />
                       <BannerLogoMark compact positionOverride="top-left" />
                       <div className="absolute bottom-4 left-4 right-4 space-y-1">
-                        <span className="text-[10px] uppercase tracking-[0.2em] text-[#D89682] font-medium block">
+                        <span className="text-[10px] uppercase tracking-[0.2em] text-[#FCE4EC] font-medium block">
                           {col.badge}
                         </span>
-                        <h3 className="font-display text-base font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">
+                        <h3 className="font-display text-base font-semibold text-white group-hover:text-[#FCE4EC] transition-colors">
                           {col.name}
                         </h3>
                       </div>
@@ -800,34 +784,34 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="brand_intro"
-            className="py-16 sm:py-22 bg-[#0A0A0A] border-t border-[#D89682]/15"
+            className="py-16 sm:py-22 bg-white border-t border-[#FCE4EC]"
           >
             <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
               <SectionReveal
                 enabled={animEnabled}
-                className="relative bg-glossy-obsidian border border-[#D89682]/30 p-10 sm:p-14 text-center space-y-6 overflow-hidden"
+                className="relative rounded-3xl bg-[#FFF5F8] border border-[#FCE4EC] p-10 sm:p-14 text-center space-y-6 overflow-hidden shadow-[0_12px_36px_-22px_rgba(232,93,136,0.22)]"
               >
                 <div className="flex justify-center pt-1">
-                  <BrandLogo variant="light" size="lg" showWordmark showTagline />
+                  <BrandLogo variant="dark" size="lg" showWordmark showTagline />
                 </div>
                 <div className="mk-gold-rule w-28 mx-auto" />
                 <div className="space-y-3 max-w-2xl mx-auto">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'The House of MINAL KHAN'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
-                    {sec.title || 'Crafted in Black & Gold'}
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
+                    {sec.title || 'Luxury Gifting, Delivered Nationwide'}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#e8dfd0]/75 leading-relaxed font-light">
+                  <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed font-normal">
                     {sec.subtitle ||
-                      'A modern luxury online store delivering curated products, refined obsidian-and-gold presentation, verified advance payments, and dedicated WhatsApp concierge service across Pakistan.'}
+                      'A modern luxury online store delivering curated products, refined rose-gold presentation, Cash on Delivery, and dedicated WhatsApp concierge service across Pakistan.'}
                   </p>
                 </div>
                 <div className="pt-2 flex flex-wrap items-center justify-center gap-3.5">
                   <button
                     type="button"
                     onClick={() => setCurrentView('about')}
-                    className="px-7 py-3 border border-[#D89682]/50 text-[#F5C7B8] hover:bg-[#D89682] hover:text-[#0A0A0A] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                    className="px-7 py-3 rounded-full border border-[#E85D88] text-[#D94A77] bg-white hover:bg-[#FCE4EC] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
                   >
                     Our Story
                   </button>
@@ -835,8 +819,8 @@ export const HomePage: React.FC<HomePageProps> = ({
                     type="button"
                     onClick={() => setCurrentView('shop')}
                     className={`${
-                      goldShimmer ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                    } px-7 py-3 text-[11px] font-bold uppercase tracking-[0.18em] cursor-pointer`}
+                      goldShimmer ? 'btn-gold-shimmer' : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
+                    } px-7 py-3 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] cursor-pointer`}
                   >
                     Explore Store
                   </button>
@@ -850,57 +834,59 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="why_us"
-            className="py-16 sm:py-22 bg-glossy-obsidian text-[#faf7f2] border-y border-[#D89682]/20"
+            className="py-16 sm:py-22 bg-[#FFF5F8] text-[#1F1F1F] border-y border-[#FCE4EC]"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
                 className="text-center max-w-2xl mx-auto space-y-2.5"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                   {sec.badge || 'Our Promise'}
                 </p>
-                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
+                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
                   {sec.title || 'The MINAL KHAN Standard'}
                 </h2>
                 <div className="mk-gold-rule w-24 mx-auto" />
                 {sec.subtitle && (
-                  <p className="text-xs sm:text-sm text-[#e8dfd0]/65 font-light">{sec.subtitle}</p>
+                  <p className="text-xs sm:text-sm text-[#4A4A4A] font-normal">{sec.subtitle}</p>
                 )}
               </SectionReveal>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
                 {[
                   {
-                    icon: Sparkles,
-                    title: 'Hand-Inspected Quality',
-                    desc: 'Every item is carefully verified for authenticity and presentation prior to sealing.',
+                    icon: ShieldCheck,
+                    title: '100% Original Products',
+                    desc: 'Every gift, fragrance, and accessory is carefully hand-inspected for authenticity before sealing.',
                   },
                   {
                     icon: Gift,
-                    title: 'Signature Presentation',
-                    desc: 'Obsidian black and champagne gold finishing with optional personalized note cards.',
-                  },
-                  {
-                    icon: ShieldCheck,
-                    title: 'Verified Payments',
-                    desc: 'Server-verified online gateways and advance bank transfer receipt confirmation.',
+                    title: 'Luxury Gift Wrapping',
+                    desc: 'Signature obsidian black and rose-gold finishing with satin ribbons and complimentary note cards.',
                   },
                   {
                     icon: Truck,
-                    title: 'Protected Dispatch',
-                    desc: 'Safely delivered across 100+ cities in Pakistan with discreet outer packaging.',
+                    title: 'Cash on Delivery Across Pakistan',
+                    desc: 'COD and instant online transfer delivery to 100+ cities nationwide with protective packaging.',
+                  },
+                  {
+                    icon: MessageCircle,
+                    title: '24/7 WhatsApp Support',
+                    desc: 'Direct personal concierge for custom gift orders, instant checkout help, and order tracking.',
                   },
                 ].map((item, idx) => {
                   const Icon = item.icon;
                   return (
                     <SectionReveal key={item.title} enabled={animEnabled} delay={idx * 0.05}>
-                      <div className="h-full p-7 bg-[#121010] border border-[#D89682]/20 space-y-3.5">
-                        <Icon className="w-5 h-5 text-[#D89682]" />
-                        <h3 className="font-display text-base font-semibold text-[#faf7f2]">
+                      <div className="h-full p-7 rounded-2xl bg-white border border-[#FCE4EC] hover:border-[#E85D88] shadow-[0_6px_22px_-12px_rgba(232,93,136,0.18)] transition-colors space-y-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-[#FCE4EC] border border-[#F5B8CC]/60 flex items-center justify-center">
+                          <Icon className="w-5 h-5 text-[#D94A77]" />
+                        </div>
+                        <h3 className="font-display text-base font-semibold text-[#1F1F1F]">
                           {item.title}
                         </h3>
-                        <p className="text-xs text-[#e8dfd0]/65 leading-relaxed font-light">
+                        <p className="text-xs text-[#4A4A4A] leading-relaxed font-normal">
                           {item.desc}
                         </p>
                       </div>
@@ -912,109 +898,22 @@ export const HomePage: React.FC<HomePageProps> = ({
           </section>
         );
 
-      case 'sponsored': {
-        if (!sponsored) return null;
-
-        if (inlineAdSenseActive) {
-          const autoHide = sponsored.autoHideUnfilled !== false;
-          if (autoHide && (inlineAdStatus === 'unfilled' || inlineAdStatus === 'blocked')) {
-            return null;
-          }
-          const slotId = getInlineAdSenseSlotId(sponsored);
-          const revealed = inlineAdStatus === 'filled';
-          return (
-            <section
-              key="sponsored"
-              aria-hidden={!revealed}
-              className={`${adDeviceClass} relative ${
-                revealed
-                  ? 'py-10 sm:py-12 bg-[#0A0A0A] border-t border-white/[0.06] opacity-100'
-                  : 'opacity-0 pointer-events-none h-0 overflow-visible'
-              } transition-opacity duration-300`}
-            >
-              <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-                <div
-                  className={`${
-                    revealed ? 'relative' : 'absolute inset-x-4 sm:inset-x-6 -z-10'
-                  } bg-[#121010]/95 border border-[#D89682]/20 overflow-hidden`}
-                >
-                  <div className="relative pt-14 px-3 pb-3 bg-[#0A0A0A]">
-                    <AdBrandOverlay label={sponsored.sponsorLabel || 'Sponsored'} />
-                    <AdSenseUnit
-                      clientId={sponsored.adsenseClientId || ''}
-                      slotId={slotId}
-                      format={sponsored.adFormat === 'rectangle' ? 'rectangle' : 'horizontal'}
-                      requireConsent={sponsored.requireConsent !== false}
-                      minHeight={90}
-                      onStatusChange={setInlineAdStatus}
-                    />
-                  </div>
-                </div>
-              </div>
-            </section>
-          );
-        }
-
-        if (!showInlinePartner) return null;
-        return (
-          <section key="sponsored" className={`${adDeviceClass} py-12 sm:py-16 bg-[#0A0A0A]`}>
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <SectionReveal enabled={animEnabled}>
-                <div className="relative bg-glossy-obsidian border border-[#D89682]/40 grid grid-cols-1 lg:grid-cols-12 items-center overflow-hidden">
-                  <AdBrandOverlay label={sponsored.sponsorLabel || 'Sponsored'} />
-                  <div className="lg:col-span-7 pt-16 px-7 pb-7 sm:pt-18 sm:px-10 sm:pb-10 space-y-4">
-                    <span className="inline-block text-[10px] font-semibold uppercase tracking-[0.24em] text-[#D89682] border-b border-[#D89682]/40 pb-1">
-                      {sponsored.sponsorLabel || 'Sponsored'}
-                    </span>
-                    <h3 className="font-display text-xl sm:text-3xl font-semibold text-[#faf7f2]">
-                      {sponsored.title}
-                    </h3>
-                    {sponsored.subtitle && (
-                      <p className="text-xs sm:text-sm text-[#e8dfd0]/70 leading-relaxed max-w-xl font-light">
-                        {sponsored.subtitle}
-                      </p>
-                    )}
-                    {sponsored.ctaLink && (
-                      <button
-                        type="button"
-                        onClick={() => navigateFromLink(sponsored.ctaLink)}
-                        className="inline-flex items-center gap-2 px-6 py-2.5 border border-[#D89682]/55 text-[#F5C7B8] hover:bg-[#D89682] hover:text-[#0A0A0A] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer whitespace-nowrap"
-                      >
-                        <span>{sponsored.ctaText || 'Learn More'}</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </button>
-                    )}
-                  </div>
-                  {sponsored.imageUrl && (
-                    <div className="lg:col-span-5 h-56 sm:h-64 lg:h-full bg-[#141110]">
-                      <SmartImage
-                        src={sponsored.imageUrl}
-                        alt={sponsored.title}
-                        shimmerVariant="dark"
-                        className="w-full h-full object-cover"
-                      />
-                    </div>
-                  )}
-                </div>
-              </SectionReveal>
-            </div>
-          </section>
-        );
-      }
+      case 'sponsored':
+        return null;
 
       case 'reviews':
         if (approvedReviews.length === 0) return null;
         return (
-          <section key="reviews" className="py-16 sm:py-22 bg-[#0A0A0A]">
+          <section key="reviews" className="py-16 sm:py-22 bg-white">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
                 className="text-center max-w-2xl mx-auto space-y-2.5"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                   {sec.badge || 'Verified Feedback'}
                 </p>
-                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
+                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
                   {sec.title || 'Words of Appreciation'}
                 </h2>
                 <div className="mk-gold-rule w-24 mx-auto" />
@@ -1023,20 +922,20 @@ export const HomePage: React.FC<HomePageProps> = ({
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 {approvedReviews.map((rev, idx) => (
                   <SectionReveal key={rev.id} enabled={animEnabled} delay={idx * 0.06}>
-                    <div className="h-full p-7 bg-[#121010] border border-[#D89682]/20 flex flex-col justify-between gap-5">
+                    <div className="h-full p-7 rounded-2xl bg-[#FFF5F8] border border-[#FCE4EC] flex flex-col justify-between gap-5">
                       <div className="space-y-4">
-                        <div className="flex items-center gap-1 text-[#D89682]">
+                        <div className="flex items-center gap-1 text-[#E85D88]">
                           {Array.from({ length: Math.min(5, rev.rating || 5) }).map((_, i) => (
                             <Star key={i} className="w-3.5 h-3.5 fill-current" />
                           ))}
                         </div>
-                        <p className="text-xs sm:text-[13px] text-[#e8dfd0]/85 leading-relaxed italic font-light">
+                        <p className="text-xs sm:text-[13px] text-[#4A4A4A] leading-relaxed italic font-normal">
                           “{rev.comment}”
                         </p>
                       </div>
-                      <div className="pt-4 border-t border-white/10 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#faf7f2]">{rev.customerName}</span>
-                        <span className="text-[#D89682]/80">{rev.city}</span>
+                      <div className="pt-4 border-t border-[#FCE4EC] flex items-center justify-between text-xs">
+                        <span className="font-semibold text-[#1F1F1F]">{rev.customerName}</span>
+                        <span className="text-[#D94A77] font-medium">{rev.city}</span>
                       </div>
                     </div>
                   </SectionReveal>
@@ -1051,25 +950,25 @@ export const HomePage: React.FC<HomePageProps> = ({
         return (
           <section
             key="blogs"
-            className="py-16 sm:py-22 bg-[#0D0B0B] border-t border-[#D89682]/15"
+            className="py-16 sm:py-22 bg-[#FFF5F8] border-t border-[#FCE4EC]"
           >
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
               <SectionReveal
                 enabled={animEnabled}
-                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#D89682]/20"
+                className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-5 border-b border-[#FCE4EC]"
               >
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'Editorial'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
+                  <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
                     {sec.title || 'The MINAL KHAN Journal'}
                   </h2>
                 </div>
                 <button
                   type="button"
                   onClick={() => setCurrentView('blogs')}
-                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer whitespace-nowrap"
+                  className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <span>Read Journal</span>
                   <ArrowRight className="w-3.5 h-3.5" />
@@ -1082,30 +981,30 @@ export const HomePage: React.FC<HomePageProps> = ({
                     key={post.id}
                     type="button"
                     onClick={() => setCurrentView('blogs')}
-                    className="group bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/65 overflow-hidden grid grid-cols-1 sm:grid-cols-12 text-left transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer"
+                    className="group bg-white rounded-2xl border border-[#FCE4EC] hover:border-[#E85D88] shadow-[0_6px_22px_-12px_rgba(232,93,136,0.18)] hover:shadow-md overflow-hidden grid grid-cols-1 sm:grid-cols-12 text-left transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer"
                   >
-                    <div className="sm:col-span-5 h-52 sm:h-full bg-[#141110] overflow-hidden">
+                    <div className="sm:col-span-5 h-52 sm:h-full bg-[#FFF5F8] overflow-hidden">
                       <SmartImage
                         src={post.imageUrl || '/images/og-minal-khan.jpg'}
                         alt={post.title}
-                        shimmerVariant="dark"
+                        shimmerVariant="light"
                         className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     </div>
                     <div className="sm:col-span-7 p-6 sm:p-7 flex flex-col justify-between gap-4">
                       <div className="space-y-2">
-                        <span className="text-[10px] uppercase tracking-[0.22em] text-[#D89682] font-medium block">
+                        <span className="text-[10px] uppercase tracking-[0.22em] text-[#D94A77] font-semibold block">
                           {post.category}
                         </span>
-                        <h3 className="font-display text-base sm:text-lg font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors leading-snug">
+                        <h3 className="font-display text-base sm:text-lg font-semibold text-[#1F1F1F] group-hover:text-[#D94A77] transition-colors leading-snug">
                           {post.title}
                         </h3>
-                        <p className="text-xs text-[#e8dfd0]/65 line-clamp-2 leading-relaxed font-light">
+                        <p className="text-xs text-[#4A4A4A] line-clamp-2 leading-relaxed font-normal">
                           {post.excerpt}
                         </p>
                       </div>
-                      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#e8dfd0]/55">
-                        <Clock className="w-3 h-3 text-[#D89682]" />
+                      <span className="inline-flex items-center gap-1.5 text-[11px] text-[#4A4A4A]">
+                        <Clock className="w-3 h-3 text-[#D94A77]" />
                         {post.readTime}
                       </span>
                     </div>
@@ -1118,30 +1017,30 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       case 'newsletter':
         return (
-          <section key="newsletter" className="py-16 sm:py-20 bg-[#0A0A0A] border-t border-[#D89682]/20">
+          <section key="newsletter" className="py-16 sm:py-20 bg-white border-t border-[#FCE4EC]">
             <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
               <SectionReveal
                 enabled={animEnabled}
-                className="bg-[#121010] border border-[#D89682]/30 p-8 sm:p-11 text-center space-y-5"
+                className="rounded-3xl bg-[#FFF5F8] border border-[#FCE4EC] p-8 sm:p-11 text-center space-y-5"
               >
-                <div className="w-11 h-11 rounded-full bg-[#D89682]/12 border border-[#D89682]/35 flex items-center justify-center mx-auto text-[#D89682]">
+                <div className="w-11 h-11 rounded-full bg-white border border-[#FCE4EC] flex items-center justify-center mx-auto text-[#D94A77]">
                   <Mail className="w-5 h-5" />
                 </div>
                 <div className="space-y-2">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                     {sec.badge || 'Private List'}
                   </p>
-                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#faf7f2]">
+                  <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#1F1F1F]">
                     {sec.title || 'Join the MINAL KHAN Circle'}
                   </h2>
-                  <p className="text-xs sm:text-sm text-[#e8dfd0]/70 max-w-lg mx-auto font-light">
+                  <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-lg mx-auto font-normal">
                     {sec.subtitle ||
                       'Receive early access to new arrivals, seasonal edits, and exclusive offers.'}
                   </p>
                 </div>
 
                 {newsletterJoined ? (
-                  <div className="inline-flex items-center gap-2 px-5 py-3 bg-[#D89682]/15 border border-[#D89682]/40 text-[#F5C7B8] text-xs font-semibold">
+                  <div className="inline-flex items-center gap-2 px-5 py-3 rounded-full bg-white border border-[#E85D88] text-[#D94A77] text-xs font-semibold">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>You are subscribed to MINAL KHAN updates.</span>
                   </div>
@@ -1157,14 +1056,14 @@ export const HomePage: React.FC<HomePageProps> = ({
                       onChange={(e) => setNewsletterEmail(e.target.value)}
                       placeholder="Enter your email address"
                       aria-label="Email address for newsletter"
-                      className="flex-1 px-4 py-3 bg-[#0A0A0A] border border-[#D89682]/30 focus:border-[#D89682] text-xs text-[#faf7f2] placeholder-[#e8dfd0]/40 outline-none"
+                      className="flex-1 px-4 py-3 rounded-full bg-white border border-[#FCE4EC] focus:border-[#E85D88] text-xs text-[#1F1F1F] placeholder-[#6B6164] outline-none"
                     />
                     <button
                       type="submit"
                       disabled={submittingNewsletter}
                       className={`${
-                        goldShimmer ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                      } px-6 py-3 text-[11px] font-bold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50`}
+                        goldShimmer ? 'btn-gold-shimmer' : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
+                      } px-6 py-3 rounded-full text-[11px] font-bold uppercase tracking-[0.18em] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap disabled:opacity-50`}
                     >
                       {submittingNewsletter && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
                       <span>Subscribe</span>
@@ -1178,19 +1077,19 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       case 'concierge':
         return (
-          <section key="concierge" className="py-16 sm:py-22 bg-[#0D0B0B] border-t border-[#D89682]/15">
+          <section key="concierge" className="py-16 sm:py-22 bg-[#FFF5F8] border-t border-[#FCE4EC]">
             <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
               <SectionReveal
                 enabled={animEnabled}
-                className="bg-[#121010] border border-[#D89682]/30 p-9 sm:p-12 text-center space-y-5"
+                className="rounded-3xl bg-white border border-[#FCE4EC] p-9 sm:p-12 text-center space-y-5 shadow-[0_12px_36px_-22px_rgba(232,93,136,0.2)]"
               >
-                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
                   {sec.badge || 'WhatsApp Concierge'}
                 </p>
-                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#faf7f2]">
+                <h2 className="font-display text-2xl sm:text-4xl font-semibold text-[#1F1F1F]">
                   {sec.title || 'Order Enquiries & Personal Assistance'}
                 </h2>
-                <p className="text-xs sm:text-sm text-[#e8dfd0]/70 max-w-lg mx-auto leading-relaxed font-light">
+                <p className="text-xs sm:text-sm text-[#4A4A4A] max-w-lg mx-auto leading-relaxed font-normal">
                   {sec.subtitle ||
                     'All customer support and order status updates are handled exclusively through our official WhatsApp concierge.'}
                 </p>
@@ -1201,9 +1100,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                     )}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`${
-                      goldShimmer ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                    } px-8 py-3.5 text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2 whitespace-nowrap`}
+                    className="px-8 py-3.5 rounded-full bg-emerald-600 hover:bg-emerald-500 text-white text-[12px] font-bold uppercase tracking-[0.18em] inline-flex items-center gap-2 whitespace-nowrap transition-colors"
                   >
                     <MessageCircle className="w-4 h-4" />
                     <span>Enquire on WhatsApp</span>
@@ -1211,7 +1108,7 @@ export const HomePage: React.FC<HomePageProps> = ({
                   <button
                     type="button"
                     onClick={() => setCurrentView('contact')}
-                    className="px-8 py-3.5 border border-[#faf7f2]/30 hover:border-[#D89682] text-[#faf7f2] hover:text-[#F5C7B8] text-[12px] font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
+                    className="px-8 py-3.5 rounded-full border border-[#FCE4EC] hover:border-[#E85D88] hover:bg-[#FFF5F8] text-[#1F1F1F] hover:text-[#D94A77] text-[12px] font-semibold uppercase tracking-[0.18em] inline-flex items-center gap-2 transition-colors cursor-pointer whitespace-nowrap"
                   >
                     <span>Contact & Support</span>
                     <ArrowRight className="w-4 h-4" />
@@ -1227,24 +1124,9 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
-  const hasFeatured = orderedSections.some((sec) => sec.id === 'featured' && sec.isEnabled !== false);
-
   return (
-    <div className="w-full bg-[#0A0A0A]">
-      {orderedSections.map((sec) => {
-        const node = renderSection(sec);
-        if (!node) return null;
-        if (sec.id === 'featured') {
-          return (
-            <React.Fragment key="featured-with-ads">
-              {node}
-              <PaidAdBoxesSection />
-            </React.Fragment>
-          );
-        }
-        return node;
-      })}
-      {!hasFeatured && <PaidAdBoxesSection />}
+    <div className="w-full bg-white">
+      {orderedSections.map((sec) => renderSection(sec))}
     </div>
   );
 };

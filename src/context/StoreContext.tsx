@@ -1,11 +1,11 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import {
   collection,
-  onSnapshot,
   doc,
   setDoc,
   updateDoc,
   deleteDoc,
+  getDoc,
   getDocs,
   writeBatch,
   query,
@@ -15,6 +15,15 @@ import {
 import { db } from '../firebase/config';
 import { handleFirestoreError, OperationType } from '../firebase/errorHandler';
 import { firestoreTracker } from '../utils/firestoreDebug';
+import {
+  CACHE_KEYS,
+  STORE_CACHE_TTL_MS,
+  ORDERS_CACHE_TTL_MS,
+  readTimedCache,
+  writeTimedCache,
+  readSessionTimedCache,
+  writeSessionTimedCache,
+} from '../utils/storeCache';
 import {
   Product,
   Category,
@@ -178,23 +187,133 @@ interface StoreContextType {
   updateOrderPayment: (orderId: string, paymentStatus: PaymentStatus, paymentNote: string, actorEmail?: string, nextOrderStatus?: OrderStatus) => Promise<void>;
   updateStoreSettings: (settings: Partial<StoreSettings>) => Promise<void>;
   updateSettings: (settings: Partial<StoreSettings>) => Promise<void>;
+  refreshStoreData: () => Promise<void>;
+  refreshOrders: () => Promise<void>;
   seedInitialDataIfEmpty: (forceReset?: boolean) => Promise<void>;
 }
 
 const StoreContext = createContext<StoreContextType | undefined>(undefined);
 
-// Global module-level tracker for products subscription lifecycle diagnostics
-let activeProductsUnsub: (() => void) | null = null;
-let productsSubscriptionCount = 0;
+function mergeStoreSettings(incoming: Partial<StoreSettings>): StoreSettings {
+  return {
+    ...DEFAULT_STORE_SETTINGS,
+    ...incoming,
+    defaultLanguage: 'en',
+    bankDetails: {
+      ...DEFAULT_STORE_SETTINGS.bankDetails!,
+      ...(incoming.bankDetails || {}),
+    },
+    paymentGateways: {
+      ...DEFAULT_PAYMENT_GATEWAYS,
+      ...(incoming.paymentGateways || {}),
+    },
+    simplePayments: {
+      easypaisa: {
+        ...DEFAULT_SIMPLE_PAYMENTS.easypaisa,
+        ...(incoming.simplePayments?.easypaisa || {}),
+      },
+      jazzcash: {
+        ...DEFAULT_SIMPLE_PAYMENTS.jazzcash,
+        ...(incoming.simplePayments?.jazzcash || {}),
+      },
+      bankTransfer: {
+        ...DEFAULT_SIMPLE_PAYMENTS.bankTransfer,
+        bankName:
+          incoming.simplePayments?.bankTransfer?.bankName ??
+          incoming.bankDetails?.bankName ??
+          DEFAULT_SIMPLE_PAYMENTS.bankTransfer.bankName,
+        accountTitle:
+          incoming.simplePayments?.bankTransfer?.accountTitle ??
+          incoming.bankDetails?.accountTitle ??
+          DEFAULT_SIMPLE_PAYMENTS.bankTransfer.accountTitle,
+        accountNumber:
+          incoming.simplePayments?.bankTransfer?.accountNumber ??
+          incoming.bankDetails?.accountNumber ??
+          '',
+        iban:
+          incoming.simplePayments?.bankTransfer?.iban ??
+          incoming.bankDetails?.iban ??
+          '',
+        instructions:
+          incoming.simplePayments?.bankTransfer?.instructions ??
+          incoming.bankDetails?.instructions ??
+          DEFAULT_SIMPLE_PAYMENTS.bankTransfer.instructions,
+      },
+      receiptRequired:
+        incoming.simplePayments?.receiptRequired ??
+        incoming.bankDetails?.receiptRequired ??
+        true,
+    },
+    animationSettings: {
+      ...DEFAULT_ANIMATION_SETTINGS,
+      ...(incoming.animationSettings || {}),
+    },
+    promoBanner: {
+      ...DEFAULT_PROMO_BANNER,
+      ...(incoming.promoBanner || {}),
+    },
+    sponsoredAd: {
+      ...DEFAULT_SPONSORED_AD,
+      ...(incoming.sponsoredAd || {}),
+    },
+    policies: {
+      ...DEFAULT_POLICIES,
+      ...(incoming.policies || {}),
+    },
+  };
+}
+
+function slimProduct(raw: Product): Product {
+  const clean: Product = {
+    id: raw.id,
+    name: raw.name || 'Untitled Product',
+    price: Number(raw.price) || 0,
+    description: raw.description || '',
+    category: raw.category || 'Gift Boxes',
+    stock: Math.max(0, Number(raw.stock ?? 0)),
+    imageUrl: raw.imageUrl || '',
+    isActive: raw.isActive !== false,
+  };
+  if (raw.salePrice && Number(raw.salePrice) > 0) clean.salePrice = Number(raw.salePrice);
+  if (raw.subcategory) clean.subcategory = raw.subcategory;
+  if (raw.occasion) clean.occasion = raw.occasion;
+  if (raw.seasonalCollection) clean.seasonalCollection = raw.seasonalCollection;
+  if (raw.sku) clean.sku = raw.sku;
+  if (raw.badge) clean.badge = raw.badge;
+  if (raw.lowStockThreshold !== undefined) clean.lowStockThreshold = raw.lowStockThreshold;
+  if (Array.isArray(raw.images) && raw.images.length > 0) clean.images = raw.images.filter(Boolean);
+  if (Array.isArray(raw.tags) && raw.tags.length > 0) clean.tags = raw.tags.filter(Boolean);
+  if (Array.isArray(raw.includedItems) && raw.includedItems.length > 0) clean.includedItems = raw.includedItems.filter(Boolean);
+  if (Array.isArray(raw.sizes) && raw.sizes.length > 0) clean.sizes = raw.sizes.filter(Boolean);
+  if (Array.isArray(raw.colors) && raw.colors.length > 0) clean.colors = raw.colors.filter(Boolean);
+  if (Array.isArray(raw.specifications) && raw.specifications.length > 0) clean.specifications = raw.specifications;
+  if (raw.isFeatured) clean.isFeatured = true;
+  if (raw.isBestSeller) clean.isBestSeller = true;
+  if (raw.isNewArrival) clean.isNewArrival = true;
+  if (raw.isTrending) clean.isTrending = true;
+  if (raw.isPersonalized) clean.isPersonalized = true;
+  if (raw.isGiftBoxEligible) clean.isGiftBoxEligible = true;
+  if (raw.isOnSale) clean.isOnSale = true;
+  if (raw.rating) clean.rating = raw.rating;
+  if (raw.reviewCount) clean.reviewCount = raw.reviewCount;
+  if (raw.seoTitle) clean.seoTitle = raw.seoTitle;
+  if (raw.seoDescription) clean.seoDescription = raw.seoDescription;
+  if (raw.imageAlt) clean.imageAlt = raw.imageAlt;
+  if (raw.createdAt) clean.createdAt = raw.createdAt;
+  if (raw.updatedAt) clean.updatedAt = raw.updatedAt;
+  return clean;
+}
 
 export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, userProfile, updateCustomerProfile, isAdmin, loading: authLoading } = useAuth();
 
-  // Products state - initialized strictly empty. Firestore is the single authoritative source of truth.
-  // Never falls back to demo/static products.
-  const [products, setProducts] = useState<Product[]>([]);
+  // Products state — hydrated instantly from 15-min localStorage cache (falls back gracefully on quota/offline)
+  const [products, setProducts] = useState<Product[]>(() => {
+    const cached = readTimedCache<Product[]>(CACHE_KEYS.products);
+    return cached && Array.isArray(cached.data) ? cached.data : [];
+  });
 
-  // Cleanup legacy localStorage cache if present to prevent stale data conflicts
+  // Cleanup legacy localStorage cache keys if present
   useEffect(() => {
     try {
       localStorage.removeItem('minal_products_cache');
@@ -203,21 +322,24 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, []);
 
-  const [categories, setCategories] = useState<Category[]>(() =>
-    INITIAL_CATEGORIES.map((c, i) => ({ ...c, id: `cat_${i + 1}` }))
-  );
-  const [occasions, setOccasions] = useState<Occasion[]>(() =>
-    INITIAL_OCCASIONS.map((o, i) => ({ ...o, id: `occ_${i + 1}` }))
-  );
-  // Gift Boxes state - single source of truth: Firestore gift_boxes collection
-  // Caches valid documents in localStorage so UI remains functional even if daily read quotas are throttled
+  const [categories, setCategories] = useState<Category[]>(() => {
+    const cached = readTimedCache<Category[]>(CACHE_KEYS.categories);
+    if (cached && Array.isArray(cached.data) && cached.data.length > 0) return cached.data;
+    return INITIAL_CATEGORIES.map((c, i) => ({ ...c, id: `cat_${i + 1}` }));
+  });
+  const [occasions, setOccasions] = useState<Occasion[]>(() => {
+    const cached = readTimedCache<Occasion[]>(CACHE_KEYS.occasions);
+    if (cached && Array.isArray(cached.data) && cached.data.length > 0) return cached.data;
+    return INITIAL_OCCASIONS.map((o, i) => ({ ...o, id: `occ_${i + 1}` }));
+  });
   const [giftBoxes, setGiftBoxes] = useState<GiftBox[]>(() => {
+    const cached = readTimedCache<GiftBox[]>(CACHE_KEYS.giftBoxes);
+    if (cached && Array.isArray(cached.data)) return cached.data;
     try {
       const saved = localStorage.getItem('minal_gift_boxes_cache');
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Exclude any legacy dummy items with IDs like box_1, box_2, box_3
           return parsed.filter((b: GiftBox) => b.id && !['box_1', 'box_2', 'box_3'].includes(b.id));
         }
       }
@@ -227,11 +349,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     return [];
   });
   const [orders, setOrders] = useState<Order[]>([]);
-  const [storeSettings, setStoreSettings] = useState<StoreSettings>(DEFAULT_STORE_SETTINGS);
-  const [reviews, setReviews] = useState<CustomerReview[]>(INITIAL_REVIEWS);
-  const [blogs, setBlogs] = useState<BlogPost[]>(INITIAL_BLOGS);
-  const [faqs, setFaqs] = useState<FAQItem[]>(INITIAL_FAQS);
-  const [coupons, setCoupons] = useState<Coupon[]>([]);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings>(() => {
+    const cached = readTimedCache<StoreSettings>(CACHE_KEYS.settings);
+    return cached?.data ? mergeStoreSettings(cached.data) : DEFAULT_STORE_SETTINGS;
+  });
+  const [reviews, setReviews] = useState<CustomerReview[]>(() => {
+    const cached = readTimedCache<CustomerReview[]>(CACHE_KEYS.reviews);
+    return cached && Array.isArray(cached.data) && cached.data.length > 0
+      ? cached.data
+      : INITIAL_REVIEWS;
+  });
+  const [blogs, setBlogs] = useState<BlogPost[]>(() => {
+    const cached = readTimedCache<BlogPost[]>(CACHE_KEYS.blogs);
+    return cached && Array.isArray(cached.data) && cached.data.length > 0
+      ? cached.data
+      : INITIAL_BLOGS;
+  });
+  const [faqs, setFaqs] = useState<FAQItem[]>(() => {
+    const cached = readTimedCache<FAQItem[]>(CACHE_KEYS.faqs);
+    return cached && Array.isArray(cached.data) && cached.data.length > 0
+      ? cached.data
+      : INITIAL_FAQS;
+  });
+  const [coupons, setCoupons] = useState<Coupon[]>(() => {
+    const cached = readTimedCache<Coupon[]>(CACHE_KEYS.coupons);
+    return cached && Array.isArray(cached.data) ? cached.data : [];
+  });
   const [customers, setCustomers] = useState<UserProfile[]>([]);
   const [newsletterSubscribers, setNewsletterSubscribers] = useState<NewsletterSubscriber[]>([]);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>(() => {
@@ -242,9 +385,13 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       return [];
     }
   });
-  const [loading, setLoading] = useState(true);
+  // If we already have fresh cached products, skip showing a blocking loading skeleton
+  const [loading, setLoading] = useState<boolean>(() => {
+    const cached = readTimedCache<Product[]>(CACHE_KEYS.products);
+    return !cached || !Array.isArray(cached.data);
+  });
   const [firestoreError, setFirestoreError] = useState<string | null>(null);
-  const [firestoreConnectionStatus, setFirestoreConnectionStatus] = useState<FirestoreConnectionStatus>('CONNECTING');
+  const [firestoreConnectionStatus, setFirestoreConnectionStatus] = useState<FirestoreConnectionStatus>('ONLINE');
   const [connectionNotice, setConnectionNotice] = useState<string | null>(null);
 
   const isTemporarilyUnavailable = firestoreConnectionStatus === 'OFFLINE / TEMPORARILY UNAVAILABLE';
@@ -271,15 +418,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       errMsg.toLowerCase().includes('read units');
 
     if (isQuota) {
-      setFirestoreError(errMsg);
+      setFirestoreError(
+        'Daily Firestore read limit reached. Showing cached storefront data — quota resets at midnight Pacific.'
+      );
       setFirestoreConnectionStatus('OFFLINE / TEMPORARILY UNAVAILABLE');
       setConnectionNotice(
-        'Firestore daily read limit reached (resource-exhausted). Preserving active catalog in offline cache mode.'
+        'Serving cached catalog data while Firestore read quota resets at midnight Pacific.'
       );
     } else if (isUnavailable) {
       setFirestoreConnectionStatus('OFFLINE / TEMPORARILY UNAVAILABLE');
       setConnectionNotice(
-        'Firestore temporarily unavailable. Operating in offline cache mode with active catalog intact.'
+        'Operating in cached mode while Firestore reconnects.'
       );
     } else {
       console.warn(`Firestore ${colName} notice:`, errMsg);
@@ -343,346 +492,243 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   }, [userProfile]);
 
-  // Real-time listener: Store Settings (1 single document)
-  useEffect(() => {
-    let isMounted = true;
-    const unsub = onSnapshot(
-      doc(db, 'store_settings', 'main'),
-      (snap) => {
-        if (!isMounted) return;
+  // One-time bounded storefront data loader with 15-minute localStorage TTL caching.
+  // ZERO onSnapshot listeners on the public storefront — eliminates continuous polling & read quota burn.
+  const loadStorefrontData = async (forceRefresh = false) => {
+    const fetchSettings = async () => {
+      const cached = readTimedCache<StoreSettings>(CACHE_KEYS.settings, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
         firestoreTracker.logRead({
           collection: 'store_settings',
-          operation: 'onSnapshot:initial',
-          caller: 'StoreContext:storeSettingsListener',
+          operation: 'getDoc',
+          caller: 'StoreContext:storeSettingsFetch',
           docCount: 1,
         });
+        const snap = await getDoc(doc(db, 'store_settings', 'main'));
         if (snap.exists()) {
-          const incoming = snap.data() as Partial<StoreSettings>;
-          setStoreSettings({
-            ...DEFAULT_STORE_SETTINGS,
-            ...incoming,
-            defaultLanguage: 'en',
-            bankDetails: {
-              ...DEFAULT_STORE_SETTINGS.bankDetails!,
-              ...(incoming.bankDetails || {}),
-            },
-            paymentGateways: {
-              ...DEFAULT_PAYMENT_GATEWAYS,
-              ...(incoming.paymentGateways || {}),
-            },
-            simplePayments: {
-              easypaisa: {
-                ...DEFAULT_SIMPLE_PAYMENTS.easypaisa,
-                ...(incoming.simplePayments?.easypaisa || {}),
-              },
-              jazzcash: {
-                ...DEFAULT_SIMPLE_PAYMENTS.jazzcash,
-                ...(incoming.simplePayments?.jazzcash || {}),
-              },
-              bankTransfer: {
-                ...DEFAULT_SIMPLE_PAYMENTS.bankTransfer,
-                bankName: incoming.simplePayments?.bankTransfer?.bankName ?? incoming.bankDetails?.bankName ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.bankName,
-                accountTitle: incoming.simplePayments?.bankTransfer?.accountTitle ?? incoming.bankDetails?.accountTitle ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.accountTitle,
-                accountNumber: incoming.simplePayments?.bankTransfer?.accountNumber ?? incoming.bankDetails?.accountNumber ?? '',
-                iban: incoming.simplePayments?.bankTransfer?.iban ?? incoming.bankDetails?.iban ?? '',
-                instructions: incoming.simplePayments?.bankTransfer?.instructions ?? incoming.bankDetails?.instructions ?? DEFAULT_SIMPLE_PAYMENTS.bankTransfer.instructions,
-              },
-              receiptRequired:
-                incoming.simplePayments?.receiptRequired ??
-                incoming.bankDetails?.receiptRequired ??
-                true,
-            },
-            animationSettings: {
-              ...DEFAULT_ANIMATION_SETTINGS,
-              ...(incoming.animationSettings || {}),
-            },
-            promoBanner: {
-              ...DEFAULT_PROMO_BANNER,
-              ...(incoming.promoBanner || {}),
-            },
-            sponsoredAd: {
-              ...DEFAULT_SPONSORED_AD,
-              ...(incoming.sponsoredAd || {}),
-            },
-            policies: {
-              ...DEFAULT_POLICIES,
-              ...(incoming.policies || {}),
-            },
-          });
+          const merged = mergeStoreSettings(snap.data() as Partial<StoreSettings>);
+          setStoreSettings(merged);
+          writeTimedCache(CACHE_KEYS.settings, merged);
         }
-        if (!snap.metadata.fromCache) {
-          markOnline();
-        }
-      },
-      (error) => {
-        if (!isMounted) return;
-        handleListenerNotice('store_settings', error);
+        markOnline();
+      } catch (err) {
+        handleListenerNotice('store_settings', err);
       }
-    );
-    return () => {
-      isMounted = false;
-      unsub();
     };
-  }, []);
 
-  // Real-time listener: Products (Single centralized source for entire app: storefront, admin, search)
-  // Utilizes persistentLocalCache to minimize read charges across reconnects/reloads.
-  useEffect(() => {
-    let isMounted = true;
-    let isInitial = true;
-
-    // Clean up any previous active listener instance before subscribing
-    if (activeProductsUnsub) {
-      if (Boolean((import.meta as any).env?.DEV)) {
-        console.info(
-          '%c[Products Listener] RE-SUBSCRIBE products%c: Cleaning up previous active subscription instance',
-          'color: #d97706; font-weight: bold;',
-          'color: inherit;'
-        );
+    const fetchProducts = async () => {
+      const cached = readTimedCache<Product[]>(CACHE_KEYS.products, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) {
+        setLoading(false);
+        return;
       }
-      activeProductsUnsub();
-      activeProductsUnsub = null;
-    }
-
-    productsSubscriptionCount++;
-    const currentSubId = productsSubscriptionCount;
-    const isResubscription = currentSubId > 1;
-
-    if (Boolean((import.meta as any).env?.DEV)) {
-      if (isResubscription) {
-        console.info(
-          `%c[Products Listener] RE-SUBSCRIBE products (#${currentSubId})%c (Reason: StoreContext remount / React StrictMode)`,
-          'color: #d97706; font-weight: bold;',
-          'color: inherit;'
-        );
-      } else {
-        console.info(
-          `%c[Products Listener] SUBSCRIBE products (#${currentSubId})%c (Reason: Initial StoreContext mount)`,
-          'color: #10b981; font-weight: bold;',
-          'color: inherit;'
-        );
-      }
-    }
-
-    const unsub = onSnapshot(
-      collection(db, 'products'),
-      (snap) => {
-        if (!isMounted) return;
+      try {
         firestoreTracker.logRead({
           collection: 'products',
-          operation: isInitial ? 'onSnapshot:initial' : 'onSnapshot:update',
-          caller: `StoreContext:productsListener#${currentSubId}`,
-          docCount: snap.docChanges().length || snap.size,
+          operation: 'getDocs',
+          caller: 'StoreContext:productsFetch',
         });
-        isInitial = false;
-
+        const snap = await getDocs(query(collection(db, 'products'), limit(120)));
         const prods: Product[] = [];
         snap.forEach((docSnap) => {
-          prods.push({ id: docSnap.id, ...(docSnap.data() as Omit<Product, 'id'>) });
+          prods.push(slimProduct({ id: docSnap.id, ...(docSnap.data() as Omit<Product, 'id'>) }));
         });
         setProducts(prods);
+        writeTimedCache(CACHE_KEYS.products, prods);
         setFirestoreError(null);
+        markOnline();
+      } catch (err) {
+        handleListenerNotice('products', err);
+        // Keep stale cached products cleanly if quota exceeded or offline
+      } finally {
         setLoading(false);
-        if (!snap.metadata.fromCache) {
-          markOnline();
-        }
-      },
-      (error) => {
-        if (!isMounted) return;
-        setLoading(false);
-        handleListenerNotice('products', error);
-        // Retain last valid products in memory; NEVER replace with fake/demo items
       }
-    );
-
-    activeProductsUnsub = unsub;
-
-    return () => {
-      isMounted = false;
-      if (Boolean((import.meta as any).env?.DEV)) {
-        console.info(
-          `%c[Products Listener] UNSUBSCRIBE products (#${currentSubId})%c (Reason: StoreContext unmount cleanup)`,
-          'color: #ef4444; font-weight: bold;',
-          'color: inherit;'
-        );
-      }
-      if (activeProductsUnsub === unsub) {
-        activeProductsUnsub = null;
-      }
-      unsub();
     };
-  }, []);
 
-  // Controlled, one-time initial load for auxiliary collections (categories, occasions, gift_boxes, reviews, blogs, faqs).
-  // These collections are administrative and do not require 24/7 real-time WebSocket listening.
-  // When an admin creates/updates/deletes an item, the local state is updated immediately in-memory alongside the Firestore write.
+    const fetchCategories = async () => {
+      const cached = readTimedCache<Category[]>(CACHE_KEYS.categories, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'categories',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const catSnap = await getDocs(query(collection(db, 'categories'), limit(40)));
+        if (!catSnap.empty) {
+          const cats: Category[] = [];
+          catSnap.forEach((docSnap) => {
+            cats.push({ id: docSnap.id, ...(docSnap.data() as Omit<Category, 'id'>) });
+          });
+          setCategories(cats);
+          writeTimedCache(CACHE_KEYS.categories, cats);
+        }
+      } catch (err) {
+        handleListenerNotice('categories', err);
+      }
+    };
+
+    const fetchOccasions = async () => {
+      const cached = readTimedCache<Occasion[]>(CACHE_KEYS.occasions, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'occasions',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const occSnap = await getDocs(query(collection(db, 'occasions'), limit(30)));
+        if (!occSnap.empty) {
+          const occs: Occasion[] = [];
+          occSnap.forEach((docSnap) => {
+            occs.push({ id: docSnap.id, ...(docSnap.data() as Omit<Occasion, 'id'>) });
+          });
+          setOccasions(occs);
+          writeTimedCache(CACHE_KEYS.occasions, occs);
+        }
+      } catch (err) {
+        handleListenerNotice('occasions', err);
+      }
+    };
+
+    const fetchGiftBoxes = async () => {
+      const cached = readTimedCache<GiftBox[]>(CACHE_KEYS.giftBoxes, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'gift_boxes',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const boxSnap = await getDocs(query(collection(db, 'gift_boxes'), limit(30)));
+        if (!boxSnap.empty) {
+          const boxes: GiftBox[] = [];
+          boxSnap.forEach((docSnap) => {
+            boxes.push({ id: docSnap.id, ...(docSnap.data() as Omit<GiftBox, 'id'>) });
+          });
+          setGiftBoxes(boxes);
+          writeTimedCache(CACHE_KEYS.giftBoxes, boxes);
+        }
+      } catch (err) {
+        handleListenerNotice('gift_boxes', err);
+      }
+    };
+
+    const fetchReviews = async () => {
+      const cached = readTimedCache<CustomerReview[]>(CACHE_KEYS.reviews, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'reviews',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const revSnap = await getDocs(query(collection(db, 'reviews'), limit(60)));
+        if (!revSnap.empty) {
+          const revs: CustomerReview[] = [];
+          revSnap.forEach((docSnap) => {
+            revs.push({ id: docSnap.id, ...(docSnap.data() as Omit<CustomerReview, 'id'>) });
+          });
+          setReviews(revs);
+          writeTimedCache(CACHE_KEYS.reviews, revs);
+        }
+      } catch (err) {
+        handleListenerNotice('reviews', err);
+      }
+    };
+
+    const fetchBlogs = async () => {
+      const cached = readTimedCache<BlogPost[]>(CACHE_KEYS.blogs, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'blogs',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const blogSnap = await getDocs(query(collection(db, 'blogs'), limit(30)));
+        if (!blogSnap.empty) {
+          const blgs: BlogPost[] = [];
+          blogSnap.forEach((docSnap) => {
+            blgs.push({ id: docSnap.id, ...(docSnap.data() as Omit<BlogPost, 'id'>) });
+          });
+          setBlogs(blgs);
+          writeTimedCache(CACHE_KEYS.blogs, blgs);
+        }
+      } catch (err) {
+        handleListenerNotice('blogs', err);
+      }
+    };
+
+    const fetchFaqs = async () => {
+      const cached = readTimedCache<FAQItem[]>(CACHE_KEYS.faqs, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'faqs',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const faqSnap = await getDocs(query(collection(db, 'faqs'), limit(40)));
+        if (!faqSnap.empty) {
+          const fqs: FAQItem[] = [];
+          faqSnap.forEach((docSnap) => {
+            fqs.push({ id: docSnap.id, ...(docSnap.data() as Omit<FAQItem, 'id'>) });
+          });
+          fqs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+          setFaqs(fqs);
+          writeTimedCache(CACHE_KEYS.faqs, fqs);
+        }
+      } catch (err) {
+        handleListenerNotice('faqs', err);
+      }
+    };
+
+    const fetchCoupons = async () => {
+      const cached = readTimedCache<Coupon[]>(CACHE_KEYS.coupons, STORE_CACHE_TTL_MS);
+      if (!forceRefresh && cached && !cached.expired) return;
+      try {
+        firestoreTracker.logRead({
+          collection: 'coupons',
+          operation: 'getDocs',
+          caller: 'StoreContext:auxiliaryInit',
+        });
+        const couponSnap = await getDocs(query(collection(db, 'coupons'), limit(40)));
+        if (!couponSnap.empty) {
+          const list: Coupon[] = [];
+          couponSnap.forEach((docSnap) => {
+            list.push({ id: docSnap.id, ...(docSnap.data() as Omit<Coupon, 'id'>) });
+          });
+          setCoupons(list);
+          writeTimedCache(CACHE_KEYS.coupons, list);
+        }
+      } catch (err) {
+        handleListenerNotice('coupons', err);
+      }
+    };
+
+    await Promise.allSettled([
+      fetchSettings(),
+      fetchProducts(),
+      fetchCategories(),
+      fetchOccasions(),
+      fetchGiftBoxes(),
+      fetchReviews(),
+      fetchBlogs(),
+      fetchFaqs(),
+      fetchCoupons(),
+    ]);
+  };
+
   useEffect(() => {
-    let isMounted = true;
-
-    const loadAuxiliaryData = async () => {
-      const fetchCategories = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'categories',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const catSnap = await getDocs(collection(db, 'categories'));
-          if (isMounted && !catSnap.empty) {
-            const cats: Category[] = [];
-            catSnap.forEach((docSnap) => {
-              cats.push({ id: docSnap.id, ...(docSnap.data() as Omit<Category, 'id'>) });
-            });
-            setCategories(cats);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('categories', err);
-        }
-      };
-
-      const fetchOccasions = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'occasions',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const occSnap = await getDocs(collection(db, 'occasions'));
-          if (isMounted && !occSnap.empty) {
-            const occs: Occasion[] = [];
-            occSnap.forEach((docSnap) => {
-              occs.push({ id: docSnap.id, ...(docSnap.data() as Omit<Occasion, 'id'>) });
-            });
-            setOccasions(occs);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('occasions', err);
-        }
-      };
-
-      const fetchGiftBoxes = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'gift_boxes',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const boxSnap = await getDocs(collection(db, 'gift_boxes'));
-          if (isMounted && !boxSnap.empty) {
-            const boxes: GiftBox[] = [];
-            boxSnap.forEach((docSnap) => {
-              boxes.push({ id: docSnap.id, ...(docSnap.data() as Omit<GiftBox, 'id'>) });
-            });
-            setGiftBoxes(boxes);
-            try {
-              localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(boxes));
-            } catch {
-              // ignore
-            }
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('gift_boxes', err);
-        }
-      };
-
-      const fetchReviews = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'reviews',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const revSnap = await getDocs(collection(db, 'reviews'));
-          if (isMounted && !revSnap.empty) {
-            const revs: CustomerReview[] = [];
-            revSnap.forEach((docSnap) => {
-              revs.push({ id: docSnap.id, ...(docSnap.data() as Omit<CustomerReview, 'id'>) });
-            });
-            setReviews(revs);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('reviews', err);
-        }
-      };
-
-      const fetchBlogs = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'blogs',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const blogSnap = await getDocs(collection(db, 'blogs'));
-          if (isMounted && !blogSnap.empty) {
-            const blgs: BlogPost[] = [];
-            blogSnap.forEach((docSnap) => {
-              blgs.push({ id: docSnap.id, ...(docSnap.data() as Omit<BlogPost, 'id'>) });
-            });
-            setBlogs(blgs);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('blogs', err);
-        }
-      };
-
-      const fetchFaqs = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'faqs',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const faqSnap = await getDocs(collection(db, 'faqs'));
-          if (isMounted && !faqSnap.empty) {
-            const fqs: FAQItem[] = [];
-            faqSnap.forEach((docSnap) => {
-              fqs.push({ id: docSnap.id, ...(docSnap.data() as Omit<FAQItem, 'id'>) });
-            });
-            fqs.sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-            setFaqs(fqs);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('faqs', err);
-        }
-      };
-
-      const fetchCoupons = async () => {
-        try {
-          firestoreTracker.logRead({
-            collection: 'coupons',
-            operation: 'getDocs',
-            caller: 'StoreContext:auxiliaryInit',
-          });
-          const couponSnap = await getDocs(collection(db, 'coupons'));
-          if (isMounted && !couponSnap.empty) {
-            const list: Coupon[] = [];
-            couponSnap.forEach((docSnap) => {
-              list.push({ id: docSnap.id, ...(docSnap.data() as Omit<Coupon, 'id'>) });
-            });
-            setCoupons(list);
-          }
-        } catch (err) {
-          if (isMounted) handleListenerNotice('coupons', err);
-        }
-      };
-
-      await Promise.allSettled([
-        fetchCategories(),
-        fetchOccasions(),
-        fetchGiftBoxes(),
-        fetchReviews(),
-        fetchBlogs(),
-        fetchFaqs(),
-        fetchCoupons(),
-      ]);
-    };
-
-    loadAuxiliaryData();
-
-    return () => {
-      isMounted = false;
-    };
+    loadStorefrontData(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const refreshStoreData = async () => {
+    await loadStorefrontData(true);
+  };
 
   // Sync global animation preference to root HTML element
   useEffect(() => {
@@ -811,105 +857,69 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     });
   };
 
-  // Controlled, bounded listener for Orders:
-  // - Unauthenticated visitors / regular guests NEVER query Firestore for orders (zero reads; local storage only).
-  // - Signed-in customers query only their own orders with limit(25).
-  // - Admins query recent orders with limit(100).
+  // One-time bounded Orders fetch (ZERO onSnapshot listeners):
+  // - Guests use localStorage only (0 Firestore reads).
+  // - Signed-in customers use sessionStorage 5-min cache + getDocs(limit(25)).
+  // - Admins use sessionStorage 5-min cache + getDocs(limit(60)) with manual refreshOrders().
   const ordersSubActiveRef = React.useRef<string | null>(null);
 
-  useEffect(() => {
-    if (authLoading) return;
-
-    const subKey = isAdmin ? 'admin' : user?.uid ? `user_${user.uid}` : 'guest';
-    if (ordersSubActiveRef.current === subKey) {
-      return;
-    }
-
+  const loadOrdersOnce = async (forceRefresh = false) => {
     if (!isAdmin && !user?.uid) {
-      ordersSubActiveRef.current = 'guest';
       try {
         const guestSaved = localStorage.getItem('minal_guest_orders');
-        if (guestSaved) {
-          setOrders(JSON.parse(guestSaved));
-        } else {
-          setOrders([]);
-        }
+        setOrders(guestSaved ? JSON.parse(guestSaved) : []);
       } catch {
         setOrders([]);
       }
       return;
     }
 
-    ordersSubActiveRef.current = subKey;
-    let isMounted = true;
-    let unsub: (() => void) | null = null;
-
-    if (isAdmin) {
-      const q = query(collection(db, 'orders'), limit(100));
-      unsub = onSnapshot(
-        q,
-        (snap) => {
-          if (!isMounted) return;
-          firestoreTracker.logRead({
-            collection: 'orders',
-            operation: 'onSnapshot:initial',
-            caller: 'StoreContext:adminOrders',
-            docCount: snap.size,
-          });
-          const ords: Order[] = [];
-          snap.forEach((docSnap) => {
-            ords.push({ id: docSnap.id, ...(docSnap.data() as Omit<Order, 'id'>) });
-          });
-          ords.sort(
-            (a, b) =>
-              (new Date(b.createdAt || 0).getTime() || 0) -
-              (new Date(a.createdAt || 0).getTime() || 0)
-          );
-          setOrders(ords);
-          markOnline();
-        },
-        (error) => {
-          if (!isMounted) return;
-          handleListenerNotice('orders', error);
-        }
-      );
-    } else if (user?.uid) {
-      const userOrdersQuery = query(collection(db, 'orders'), where('userId', '==', user.uid), limit(25));
-      unsub = onSnapshot(
-        userOrdersQuery,
-        (snap) => {
-          if (!isMounted) return;
-          firestoreTracker.logRead({
-            collection: 'orders',
-            operation: 'onSnapshot:initial',
-            caller: 'StoreContext:userOrders',
-            docCount: snap.size,
-          });
-          const ords: Order[] = [];
-          snap.forEach((docSnap) => {
-            ords.push({ id: docSnap.id, ...(docSnap.data() as Omit<Order, 'id'>) });
-          });
-          ords.sort(
-            (a, b) =>
-              (new Date(b.createdAt || 0).getTime() || 0) -
-              (new Date(a.createdAt || 0).getTime() || 0)
-          );
-          setOrders(ords);
-          markOnline();
-        },
-        (error) => {
-          if (!isMounted) return;
-          handleListenerNotice('orders', error);
-        }
-      );
+    const cacheKey = `${CACHE_KEYS.userOrdersPrefix}${isAdmin ? 'admin' : user?.uid}`;
+    const cached = readSessionTimedCache<Order[]>(cacheKey, ORDERS_CACHE_TTL_MS);
+    if (cached && Array.isArray(cached.data)) {
+      setOrders(cached.data);
+      if (!forceRefresh && !cached.expired) return;
     }
 
-    return () => {
-      isMounted = false;
-      if (unsub) unsub();
-      ordersSubActiveRef.current = null;
-    };
+    try {
+      const q = isAdmin
+        ? query(collection(db, 'orders'), limit(60))
+        : query(collection(db, 'orders'), where('userId', '==', user!.uid), limit(25));
+      firestoreTracker.logRead({
+        collection: 'orders',
+        operation: 'getDocs',
+        caller: isAdmin ? 'StoreContext:adminOrders' : 'StoreContext:userOrders',
+      });
+      const snap = await getDocs(q);
+      const ords: Order[] = [];
+      snap.forEach((docSnap) => {
+        ords.push({ id: docSnap.id, ...(docSnap.data() as Omit<Order, 'id'>) });
+      });
+      ords.sort(
+        (a, b) =>
+          (new Date(b.createdAt || 0).getTime() || 0) -
+          (new Date(a.createdAt || 0).getTime() || 0)
+      );
+      setOrders(ords);
+      writeSessionTimedCache(cacheKey, ords);
+      markOnline();
+    } catch (error) {
+      handleListenerNotice('orders', error);
+    }
+  };
+
+  useEffect(() => {
+    if (authLoading) return;
+    const subKey = isAdmin ? 'admin' : user?.uid ? `user_${user.uid}` : 'guest';
+    if (ordersSubActiveRef.current === subKey) return;
+    ordersSubActiveRef.current = subKey;
+    loadOrdersOnce(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authLoading, isAdmin, user?.uid]);
+
+  const refreshOrders = async () => {
+    await loadOrdersOnce(true);
+  };
 
   // Manual administrative seed function (DO NOT run automatically on render)
   // NOTE: Products are strictly excluded - real Firestore catalog is never overwritten or seeded with demo items.
@@ -1224,40 +1234,27 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     }
   };
 
-  // Admin Actions
+  // Admin Actions — compact documents (omit empty optional fields) & keep 15-min cache synchronized
   const addProduct = async (product: Omit<Product, 'id'>): Promise<string> => {
     try {
       const docRef = doc(collection(db, 'products'));
-      const cleanProduct: Record<string, any> = {
+      const now = new Date().toISOString();
+      const cleanProduct = slimProduct({
+        ...product,
         id: docRef.id,
-        name: product.name?.trim() || 'Untitled Product',
-        price: Number(product.price) || 0,
-        description: product.description?.trim() || '',
-        category: product.category || 'Gift Boxes',
-        subcategory: product.subcategory?.trim() || '',
-        occasion: product.occasion || 'General',
-        imageUrl: product.imageUrl?.trim() || '',
-        images: Array.isArray(product.images) ? product.images.filter(Boolean) : [],
-        stock: Math.max(0, Number(product.stock ?? 10)),
-        isActive: product.isActive !== undefined ? Boolean(product.isActive) : true,
-        isFeatured: Boolean(product.isFeatured),
-        isBestSeller: Boolean(product.isBestSeller),
-        isPersonalized: Boolean(product.isPersonalized),
-        isGiftBoxEligible: Boolean(product.isGiftBoxEligible),
-        isOnSale: Boolean(product.isOnSale),
-        badge: product.badge?.trim() || '',
-        tags: Array.isArray(product.tags) ? product.tags.filter(Boolean) : [],
-        includedItems: Array.isArray(product.includedItems) ? product.includedItems.filter(Boolean) : [],
         sku: product.sku?.trim() || `MK-${Math.floor(1000 + Math.random() * 9000)}`,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      };
-      if (product.salePrice !== undefined && product.salePrice !== null && Number(product.salePrice) > 0) {
-        cleanProduct.salePrice = Number(product.salePrice);
+        createdAt: now,
+        updatedAt: now,
+      } as Product);
+      if (cleanProduct.salePrice && cleanProduct.salePrice > 0) {
         cleanProduct.isOnSale = true;
       }
       await setDoc(docRef, cleanProduct);
-      setProducts((prev) => [cleanProduct as Product, ...prev.filter((p) => p.id !== docRef.id)]);
+      setProducts((prev) => {
+        const next = [cleanProduct, ...prev.filter((p) => p.id !== docRef.id)];
+        writeTimedCache(CACHE_KEYS.products, next);
+        return next;
+      });
       return docRef.id;
     } catch (err) {
       console.warn('Firestore addProduct error:', err);
@@ -1278,7 +1275,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         }
       });
       await setDoc(docRef, cleanUpdates, { merge: true });
-      setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, ...cleanUpdates } : p)));
+      setProducts((prev) => {
+        const next = prev.map((p) => (p.id === id ? slimProduct({ ...p, ...cleanUpdates } as Product) : p));
+        writeTimedCache(CACHE_KEYS.products, next);
+        return next;
+      });
     } catch (err) {
       console.warn('Firestore updateProduct error:', err);
       handleFirestoreError(err, OperationType.UPDATE, `products/${id}`);
@@ -1289,7 +1290,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteProduct = async (id: string) => {
     try {
       await deleteDoc(doc(db, 'products', id));
-      setProducts((prev) => prev.filter((p) => p.id !== id));
+      setProducts((prev) => {
+        const next = prev.filter((p) => p.id !== id);
+        writeTimedCache(CACHE_KEYS.products, next);
+        return next;
+      });
     } catch (err) {
       console.warn('Firestore deleteProduct error:', err);
       handleFirestoreError(err, OperationType.DELETE, `products/${id}`);
@@ -1307,7 +1312,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const docRef = doc(collection(db, 'categories'));
       const newCat: Category = { ...cat, id: docRef.id };
       await setDoc(docRef, newCat);
-      setCategories((prev) => [...prev.filter((c) => c.id !== docRef.id), newCat]);
+      setCategories((prev) => {
+        const next = [...prev.filter((c) => c.id !== docRef.id), newCat];
+        writeTimedCache(CACHE_KEYS.categories, next);
+        return next;
+      });
       return docRef.id;
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'categories');
@@ -1318,7 +1327,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const updateCategory = async (id: string, updates: Partial<Category>) => {
     try {
       await updateDoc(doc(db, 'categories', id), updates);
-      setCategories((prev) => prev.map((c) => (c.id === id ? { ...c, ...updates } : c)));
+      setCategories((prev) => {
+        const next = prev.map((c) => (c.id === id ? { ...c, ...updates } : c));
+        writeTimedCache(CACHE_KEYS.categories, next);
+        return next;
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `categories/${id}`);
       throw err;
@@ -1328,7 +1341,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteCategory = async (id: string) => {
     try {
       await deleteDoc(doc(db, 'categories', id));
-      setCategories((prev) => prev.filter((c) => c.id !== id));
+      setCategories((prev) => {
+        const next = prev.filter((c) => c.id !== id);
+        writeTimedCache(CACHE_KEYS.categories, next);
+        return next;
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `categories/${id}`);
       throw err;
@@ -1340,7 +1357,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       const docRef = doc(collection(db, 'occasions'));
       const newOcc: Occasion = { ...occ, id: docRef.id };
       await setDoc(docRef, newOcc);
-      setOccasions((prev) => [...prev.filter((o) => o.id !== docRef.id), newOcc]);
+      setOccasions((prev) => {
+        const next = [...prev.filter((o) => o.id !== docRef.id), newOcc];
+        writeTimedCache(CACHE_KEYS.occasions, next);
+        return next;
+      });
       return docRef.id;
     } catch (err) {
       handleFirestoreError(err, OperationType.CREATE, 'occasions');
@@ -1351,7 +1372,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const updateOccasion = async (id: string, updates: Partial<Occasion>) => {
     try {
       await updateDoc(doc(db, 'occasions', id), updates);
-      setOccasions((prev) => prev.map((o) => (o.id === id ? { ...o, ...updates } : o)));
+      setOccasions((prev) => {
+        const next = prev.map((o) => (o.id === id ? { ...o, ...updates } : o));
+        writeTimedCache(CACHE_KEYS.occasions, next);
+        return next;
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, `occasions/${id}`);
       throw err;
@@ -1361,7 +1386,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const deleteOccasion = async (id: string) => {
     try {
       await deleteDoc(doc(db, 'occasions', id));
-      setOccasions((prev) => prev.filter((o) => o.id !== id));
+      setOccasions((prev) => {
+        const next = prev.filter((o) => o.id !== id);
+        writeTimedCache(CACHE_KEYS.occasions, next);
+        return next;
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.DELETE, `occasions/${id}`);
       throw err;
@@ -1375,11 +1404,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await setDoc(docRef, newBox);
       setGiftBoxes((prev) => {
         const updated = [newBox, ...prev.filter((b) => b.id !== docRef.id)];
-        try {
-          localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(updated));
-        } catch {
-          // ignore
-        }
+        writeTimedCache(CACHE_KEYS.giftBoxes, updated);
         return updated;
       });
       return docRef.id;
@@ -1398,11 +1423,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       await setDoc(docRef, updates, { merge: true });
       setGiftBoxes((prev) => {
         const updated = prev.map((b) => (b.id === id ? { ...b, ...updates } : b));
-        try {
-          localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(updated));
-        } catch {
-          // ignore
-        }
+        writeTimedCache(CACHE_KEYS.giftBoxes, updated);
         return updated;
       });
     } catch (err) {
@@ -1418,14 +1439,9 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const docRef = doc(db, 'gift_boxes', id);
       await deleteDoc(docRef);
-      // Wait for Firestore delete operation to complete successfully BEFORE removing from state
       setGiftBoxes((prev) => {
         const updated = prev.filter((b) => b.id !== id);
-        try {
-          localStorage.setItem('minal_gift_boxes_cache', JSON.stringify(updated));
-        } catch {
-          // ignore
-        }
+        writeTimedCache(CACHE_KEYS.giftBoxes, updated);
         return updated;
       });
     } catch (err) {
@@ -1524,28 +1540,32 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     try {
       const ref = doc(db, 'store_settings', 'main');
       await setDoc(ref, settingsUpdates, { merge: true });
-      setStoreSettings((prev) => ({
-        ...prev,
-        ...settingsUpdates,
-        ...(settingsUpdates.brandSettings
-          ? { brandSettings: { ...(prev.brandSettings || {}), ...settingsUpdates.brandSettings } as StoreSettings['brandSettings'] }
-          : {}),
-        ...(settingsUpdates.animationSettings
-          ? { animationSettings: { ...(prev.animationSettings || {}), ...settingsUpdates.animationSettings } as StoreSettings['animationSettings'] }
-          : {}),
-        ...(settingsUpdates.promoBanner
-          ? { promoBanner: { ...(prev.promoBanner || {}), ...settingsUpdates.promoBanner } as StoreSettings['promoBanner'] }
-          : {}),
-        ...(settingsUpdates.sponsoredAd
-          ? { sponsoredAd: { ...(prev.sponsoredAd || {}), ...settingsUpdates.sponsoredAd } as StoreSettings['sponsoredAd'] }
-          : {}),
-        ...(settingsUpdates.seoSettings
-          ? { seoSettings: { ...(prev.seoSettings || {}), ...settingsUpdates.seoSettings } as StoreSettings['seoSettings'] }
-          : {}),
-        ...(settingsUpdates.simplePayments
-          ? { simplePayments: settingsUpdates.simplePayments }
-          : {}),
-      }));
+      setStoreSettings((prev) => {
+        const next: StoreSettings = {
+          ...prev,
+          ...settingsUpdates,
+          ...(settingsUpdates.brandSettings
+            ? { brandSettings: { ...(prev.brandSettings || {}), ...settingsUpdates.brandSettings } as StoreSettings['brandSettings'] }
+            : {}),
+          ...(settingsUpdates.animationSettings
+            ? { animationSettings: { ...(prev.animationSettings || {}), ...settingsUpdates.animationSettings } as StoreSettings['animationSettings'] }
+            : {}),
+          ...(settingsUpdates.promoBanner
+            ? { promoBanner: { ...(prev.promoBanner || {}), ...settingsUpdates.promoBanner } as StoreSettings['promoBanner'] }
+            : {}),
+          ...(settingsUpdates.sponsoredAd
+            ? { sponsoredAd: { ...(prev.sponsoredAd || {}), ...settingsUpdates.sponsoredAd } as StoreSettings['sponsoredAd'] }
+            : {}),
+          ...(settingsUpdates.seoSettings
+            ? { seoSettings: { ...(prev.seoSettings || {}), ...settingsUpdates.seoSettings } as StoreSettings['seoSettings'] }
+            : {}),
+          ...(settingsUpdates.simplePayments
+            ? { simplePayments: settingsUpdates.simplePayments }
+            : {}),
+        };
+        writeTimedCache(CACHE_KEYS.settings, next);
+        return next;
+      });
     } catch (err) {
       handleFirestoreError(err, OperationType.UPDATE, 'store_settings/main');
     }
@@ -1611,23 +1631,39 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       isFeatured: false,
     };
     await setDoc(docRef, newReview);
-    setReviews((prev) => [newReview, ...prev.filter((r) => r.id !== docRef.id)]);
+    setReviews((prev) => {
+      const next = [newReview, ...prev.filter((r) => r.id !== docRef.id)];
+      writeTimedCache(CACHE_KEYS.reviews, next);
+      return next;
+    });
     return docRef.id;
   };
 
   const updateReviewStatus = async (id: string, isApproved: boolean) => {
     await updateDoc(doc(db, 'reviews', id), { isApproved });
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, isApproved } : r)));
+    setReviews((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, isApproved } : r));
+      writeTimedCache(CACHE_KEYS.reviews, next);
+      return next;
+    });
   };
 
   const toggleFeatureReview = async (id: string, isFeatured: boolean) => {
     await updateDoc(doc(db, 'reviews', id), { isFeatured });
-    setReviews((prev) => prev.map((r) => (r.id === id ? { ...r, isFeatured } : r)));
+    setReviews((prev) => {
+      const next = prev.map((r) => (r.id === id ? { ...r, isFeatured } : r));
+      writeTimedCache(CACHE_KEYS.reviews, next);
+      return next;
+    });
   };
 
   const deleteCustomerReview = async (id: string) => {
     await deleteDoc(doc(db, 'reviews', id));
-    setReviews((prev) => prev.filter((r) => r.id !== id));
+    setReviews((prev) => {
+      const next = prev.filter((r) => r.id !== id);
+      writeTimedCache(CACHE_KEYS.reviews, next);
+      return next;
+    });
   };
 
   // Blog Posts
@@ -1639,18 +1675,30 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       date: new Date().toISOString().split('T')[0],
     };
     await setDoc(docRef, newPost);
-    setBlogs((prev) => [newPost, ...prev.filter((b) => b.id !== docRef.id)]);
+    setBlogs((prev) => {
+      const next = [newPost, ...prev.filter((b) => b.id !== docRef.id)];
+      writeTimedCache(CACHE_KEYS.blogs, next);
+      return next;
+    });
     return docRef.id;
   };
 
   const updateBlogPost = async (id: string, updates: Partial<BlogPost>) => {
     await updateDoc(doc(db, 'blogs', id), updates);
-    setBlogs((prev) => prev.map((b) => (b.id === id ? { ...b, ...updates } : b)));
+    setBlogs((prev) => {
+      const next = prev.map((b) => (b.id === id ? { ...b, ...updates } : b));
+      writeTimedCache(CACHE_KEYS.blogs, next);
+      return next;
+    });
   };
 
   const deleteBlogPost = async (id: string) => {
     await deleteDoc(doc(db, 'blogs', id));
-    setBlogs((prev) => prev.filter((b) => b.id !== id));
+    setBlogs((prev) => {
+      const next = prev.filter((b) => b.id !== id);
+      writeTimedCache(CACHE_KEYS.blogs, next);
+      return next;
+    });
   };
 
   // FAQs
@@ -1662,18 +1710,30 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       order: faq.order ?? (faqs.length + 1),
     };
     await setDoc(docRef, newFaq);
-    setFaqs((prev) => [...prev.filter((f) => f.id !== docRef.id), newFaq]);
+    setFaqs((prev) => {
+      const next = [...prev.filter((f) => f.id !== docRef.id), newFaq];
+      writeTimedCache(CACHE_KEYS.faqs, next);
+      return next;
+    });
     return docRef.id;
   };
 
   const updateFAQItem = async (id: string, updates: Partial<FAQItem>) => {
     await updateDoc(doc(db, 'faqs', id), updates);
-    setFaqs((prev) => prev.map((f) => (f.id === id ? { ...f, ...updates } : f)));
+    setFaqs((prev) => {
+      const next = prev.map((f) => (f.id === id ? { ...f, ...updates } : f));
+      writeTimedCache(CACHE_KEYS.faqs, next);
+      return next;
+    });
   };
 
   const deleteFAQItem = async (id: string) => {
     await deleteDoc(doc(db, 'faqs', id));
-    setFaqs((prev) => prev.filter((f) => f.id !== id));
+    setFaqs((prev) => {
+      const next = prev.filter((f) => f.id !== id);
+      writeTimedCache(CACHE_KEYS.faqs, next);
+      return next;
+    });
   };
 
   // Coupons CRUD & Validation
@@ -1690,7 +1750,11 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       createdAt: new Date().toISOString(),
     };
     await setDoc(docRef, normalized);
-    setCoupons((prev) => [normalized, ...prev.filter((c) => c.id !== docRef.id)]);
+    setCoupons((prev) => {
+      const next = [normalized, ...prev.filter((c) => c.id !== docRef.id)];
+      writeTimedCache(CACHE_KEYS.coupons, next);
+      return next;
+    });
     return docRef.id;
   };
 
@@ -1700,12 +1764,20 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       ...(updates.code ? { code: updates.code.trim().toUpperCase() } : {}),
     };
     await setDoc(doc(db, 'coupons', id), cleanUpdates, { merge: true });
-    setCoupons((prev) => prev.map((c) => (c.id === id ? { ...c, ...cleanUpdates } : c)));
+    setCoupons((prev) => {
+      const next = prev.map((c) => (c.id === id ? { ...c, ...cleanUpdates } : c));
+      writeTimedCache(CACHE_KEYS.coupons, next);
+      return next;
+    });
   };
 
   const deleteCoupon = async (id: string) => {
     await deleteDoc(doc(db, 'coupons', id));
-    setCoupons((prev) => prev.filter((c) => c.id !== id));
+    setCoupons((prev) => {
+      const next = prev.filter((c) => c.id !== id);
+      writeTimedCache(CACHE_KEYS.coupons, next);
+      return next;
+    });
   };
 
   const validateCoupon = (code: string, orderSubtotal: number) => {
@@ -1835,6 +1907,8 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         updateOrderStatus,
         updateOrderPayment,
         updateStoreSettings,
+        refreshStoreData,
+        refreshOrders,
         seedInitialDataIfEmpty,
         saveProduct,
         deleteProductItem: deleteProduct,

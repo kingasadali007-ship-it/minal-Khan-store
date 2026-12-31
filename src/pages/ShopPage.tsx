@@ -10,6 +10,7 @@ import { Product } from '../types';
 interface ShopPageProps {
   setCurrentView: (view: string) => void;
   onSelectProduct: (product: Product) => void;
+  onQuickView?: (product: Product) => void;
   onInstantWhatsApp: (product: Product) => void;
   initialCategoryFilter?: string;
   initialSubcategoryFilter?: string;
@@ -19,6 +20,7 @@ interface ShopPageProps {
 
 export const ShopPage: React.FC<ShopPageProps> = ({
   onSelectProduct,
+  onQuickView,
   onInstantWhatsApp,
   initialCategoryFilter = 'All',
   initialSubcategoryFilter = 'All',
@@ -207,57 +209,69 @@ export const ShopPage: React.FC<ShopPageProps> = ({
   };
 
   return (
-    <div className="bg-[#0A0A0A] text-[#faf7f2] min-h-screen">
+    <div className="bg-white text-[#1F1F1F] min-h-screen">
       {/* Dynamic Header / Category Banner */}
-      <div className="relative bg-glossy-obsidian text-[#faf7f2] border-b border-[#D89682]/20 py-14 sm:py-20 overflow-hidden">
+      <div
+        className={`relative border-b border-[#FCE4EC] py-14 sm:py-20 overflow-hidden ${
+          activeCategoryObj?.imageUrl ? 'bg-[#FFF5F8]' : 'bg-[#FFF5F8]'
+        } text-[#1F1F1F]`}
+      >
         {activeCategoryObj?.imageUrl && (
           <>
             <SmartImage
               src={activeCategoryObj.imageUrl}
               alt={activeCategoryObj.name}
               priority
-              shimmerVariant="dark"
+              shimmerVariant="light"
               containerClassName="absolute inset-0"
-              className="w-full h-full object-cover opacity-30"
+              className="w-full h-full object-cover opacity-85"
             />
-            <div className="absolute inset-0 bg-gradient-to-b from-[#0A0A0A]/80 via-[#0A0A0A]/75 to-[#0A0A0A]/95 pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-b from-white/55 via-[#FFF5F8]/45 to-white/70 pointer-events-none" />
+            <BannerLogoMark sizeOverride="sm" />
           </>
         )}
-        <BannerLogoMark sizeOverride="sm" />
-        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
-            {selectedCategory !== 'All' ? 'Store Department' : 'MINAL KHAN Collection'}
-          </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#faf7f2]">
-            {selectedCategory !== 'All'
-              ? selectedCategory
-              : selectedOccasion !== 'All'
-              ? `${selectedOccasion} Collection`
-              : 'All Products'}
-          </h1>
-          <div className="mk-gold-rule w-20 mx-auto" />
-          <p className="text-xs sm:text-sm text-[#e8dfd0]/70 max-w-xl mx-auto font-light">
-            {activeCategoryObj?.description ||
-              'Explore our complete luxury catalog — refined quality, curated presentation, and nationwide delivery across Pakistan.'}
-          </p>
-          <p className="text-[11px] text-[#F5C7B8] uppercase tracking-[0.2em] font-semibold tabular-nums pt-1">
-            {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'} Available
-          </p>
+        <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+          <div
+            className={`max-w-2xl mx-auto space-y-3 ${
+              activeCategoryObj?.imageUrl
+                ? 'bg-white/88 backdrop-blur-md border border-[#FCE4EC] rounded-3xl px-6 sm:px-10 py-8 shadow-sm'
+                : ''
+            }`}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
+              {selectedCategory !== 'All' ? 'Store Department' : 'MINAL KHAN Collection'}
+            </p>
+            <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#1F1F1F]">
+              {selectedCategory !== 'All'
+                ? selectedCategory
+                : selectedOccasion !== 'All'
+                ? `${selectedOccasion} Collection`
+                : 'All Products'}
+            </h1>
+            <div className="mk-gold-rule w-20 mx-auto" />
+            <p className="text-xs sm:text-sm max-w-xl mx-auto font-light text-[#4A4A4A]">
+              {activeCategoryObj?.description ||
+                'Explore our complete luxury catalog — refined quality, curated presentation, and nationwide delivery across Pakistan.'}
+            </p>
+            <p className="text-[11px] uppercase tracking-[0.2em] font-semibold tabular-nums pt-1 text-[#D94A77]">
+              {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'} Available
+            </p>
+          </div>
         </div>
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-10">
         {/* Filter Bar */}
-        <div className="bg-[#121010] border border-[#D89682]/20 p-4 sm:p-5 space-y-4">
+        <div className="bg-[#FFF5F8] border border-[#FCE4EC] rounded-xl p-4 sm:p-5 space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
             <div className="relative lg:col-span-2">
-              <Search className="w-4 h-4 text-[#D89682]/70 absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-4 h-4 text-[#D94A77]/75 absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search products, SKU, keywords..."
-                className="w-full pl-9 pr-3 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] placeholder-[#e8dfd0]/40 outline-none focus:border-[#D89682]"
+                className="w-full pl-9 pr-3 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] placeholder-[#4A4A4A]/60 outline-none focus:border-[#D94A77]"
               />
             </div>
 
@@ -267,7 +281,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 setSelectedCategory(e.target.value);
                 setSelectedSubcategory('All');
               }}
-              className="px-3 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] font-medium outline-none focus:border-[#D89682]"
+              className="px-3 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] font-medium outline-none focus:border-[#D94A77]"
             >
               <option value="All">All Categories</option>
               {categories
@@ -282,7 +296,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             <select
               value={selectedOccasion}
               onChange={(e) => setSelectedOccasion(e.target.value)}
-              className="px-3 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] font-medium outline-none focus:border-[#D89682]"
+              className="px-3 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] font-medium outline-none focus:border-[#D94A77]"
             >
               <option value="All">All Occasions</option>
               {occasions
@@ -302,7 +316,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 onChange={(e) => setMinPrice(e.target.value)}
                 placeholder="Min Rs."
                 aria-label="Minimum price"
-                className="w-1/2 px-2.5 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] placeholder-[#e8dfd0]/40 outline-none focus:border-[#D89682]"
+                className="w-1/2 px-2.5 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] placeholder-[#4A4A4A]/60 outline-none focus:border-[#D94A77]"
               />
               <input
                 type="number"
@@ -311,14 +325,14 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 onChange={(e) => setMaxPrice(e.target.value)}
                 placeholder="Max Rs."
                 aria-label="Maximum price"
-                className="w-1/2 px-2.5 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] placeholder-[#e8dfd0]/40 outline-none focus:border-[#D89682]"
+                className="w-1/2 px-2.5 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] placeholder-[#4A4A4A]/60 outline-none focus:border-[#D94A77]"
               />
             </div>
 
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-              className="px-3 py-2.5 bg-[#0A0A0A] border border-[#D89682]/25 text-xs text-[#faf7f2] font-medium outline-none focus:border-[#D89682]"
+              className="px-3 py-2.5 bg-white border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] font-medium outline-none focus:border-[#D94A77]"
             >
               <option value="featured">Sort: Featured</option>
               <option value="popularity">Sort: Popularity</option>
@@ -332,16 +346,16 @@ export const ShopPage: React.FC<ShopPageProps> = ({
           {/* Subcategory filter row */}
           {availableSubcategories.length > 0 && (
             <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-1">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#e8dfd0]/55 shrink-0 mr-1">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-[#4A4A4A] shrink-0 mr-1">
                 Subcategory:
               </span>
               <button
                 type="button"
                 onClick={() => setSelectedSubcategory('All')}
-                className={`px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
+                className={`px-3 py-1 rounded text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
                   selectedSubcategory === 'All'
-                    ? 'bg-[#D89682] text-[#0A0A0A] border-[#D89682]'
-                    : 'bg-transparent text-[#e8dfd0]/75 border-white/15 hover:border-[#D89682]/50'
+                    ? 'bg-[#E85D88] text-white border-[#E85D88]'
+                    : 'bg-white text-[#4A4A4A] border-[#FCE4EC] hover:border-[#E85D88]'
                 }`}
               >
                 All
@@ -351,10 +365,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                   key={sub}
                   type="button"
                   onClick={() => setSelectedSubcategory(sub)}
-                  className={`px-3 py-1 text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
+                  className={`px-3 py-1 rounded text-xs font-semibold whitespace-nowrap cursor-pointer transition-colors border ${
                     selectedSubcategory === sub
-                      ? 'bg-[#D89682] text-[#0A0A0A] border-[#D89682]'
-                      : 'bg-transparent text-[#e8dfd0]/75 border-white/15 hover:border-[#D89682]/50'
+                      ? 'bg-[#E85D88] text-white border-[#E85D88]'
+                      : 'bg-white text-[#4A4A4A] border-[#FCE4EC] hover:border-[#E85D88]'
                   }`}
                 >
                   {sub}
@@ -363,27 +377,27 @@ export const ShopPage: React.FC<ShopPageProps> = ({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-white/10 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#FCE4EC] text-xs">
             <div className="flex flex-wrap items-center gap-5">
-              <span className="inline-flex items-center gap-1.5 text-[#e8dfd0]/75 font-medium tabular-nums">
-                <SlidersHorizontal className="w-3.5 h-3.5 text-[#D89682]" />
+              <span className="inline-flex items-center gap-1.5 text-[#4A4A4A] font-medium tabular-nums">
+                <SlidersHorizontal className="w-3.5 h-3.5 text-[#D94A77]" />
                 {filteredProducts.length} {filteredProducts.length === 1 ? 'Product' : 'Products'}
               </span>
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[#e8dfd0]/80">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[#4A4A4A]">
                 <input
                   type="checkbox"
                   checked={inStockOnly}
                   onChange={(e) => setInStockOnly(e.target.checked)}
-                  className="accent-[#D89682]"
+                  className="accent-[#D94A77]"
                 />
                 <span>In stock only</span>
               </label>
-              <label className="inline-flex items-center gap-2 cursor-pointer text-[#e8dfd0]/80">
+              <label className="inline-flex items-center gap-2 cursor-pointer text-[#4A4A4A]">
                 <input
                   type="checkbox"
                   checked={onSaleOnly}
                   onChange={(e) => setOnSaleOnly(e.target.checked)}
-                  className="accent-[#D89682]"
+                  className="accent-[#D94A77]"
                 />
                 <span>On sale / discounted</span>
               </label>
@@ -393,7 +407,7 @@ export const ShopPage: React.FC<ShopPageProps> = ({
               <button
                 type="button"
                 onClick={clearFilters}
-                className="inline-flex items-center gap-1 text-[#D89682] font-semibold hover:text-[#faf7f2] cursor-pointer"
+                className="inline-flex items-center gap-1 text-[#D94A77] font-semibold hover:text-[#1F1F1F] cursor-pointer"
               >
                 <X className="w-3.5 h-3.5" />
                 <span>Clear Filters</span>
@@ -404,18 +418,18 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
         {/* Grid */}
         {loading && products.length === 0 ? (
-          <ProductSkeletonGrid count={8} variant="dark" />
+          <ProductSkeletonGrid count={8} variant="light" />
         ) : filteredProducts.length === 0 ? (
-          <div className="bg-[#121010] border border-[#D89682]/20 p-14 text-center space-y-3">
-            <Gift className="w-10 h-10 text-[#D89682] mx-auto" />
-            <h3 className="font-display text-lg font-semibold text-[#faf7f2]">No Matching Products</h3>
-            <p className="text-xs text-[#e8dfd0]/60">
+          <div className="bg-[#FFF5F8] border border-[#FCE4EC] rounded-xl p-14 text-center space-y-3">
+            <Gift className="w-10 h-10 text-[#D94A77] mx-auto" />
+            <h3 className="font-display text-lg font-semibold text-[#1F1F1F]">No Matching Products</h3>
+            <p className="text-xs text-[#4A4A4A]">
               Try clearing your filters or searching with a broader term.
             </p>
             <button
               type="button"
               onClick={clearFilters}
-              className="mt-2 px-6 py-2.5 bg-[#D89682] text-[#0A0A0A] text-xs font-bold uppercase tracking-[0.16em] cursor-pointer"
+              className="mt-2 px-6 py-2.5 rounded-lg bg-[#E85D88] text-white hover:bg-[#D94A77] transition-colors text-xs font-bold uppercase tracking-[0.16em] cursor-pointer"
             >
               Reset Filters
             </button>
@@ -427,22 +441,23 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 <ProductCard
                   key={product.id}
                   product={product}
-                  variant="dark"
+                  variant="light"
                   priority={idx < 4}
                   onSelectProduct={onSelectProduct}
+                  onQuickView={onQuickView}
                   onInstantWhatsApp={onInstantWhatsApp}
                 />
               ))}
             </div>
             {filteredProducts.length > visibleCount && (
               <div className="text-center space-y-2.5 pt-2">
-                <p className="text-[11px] text-[#e8dfd0]/55 tabular-nums">
+                <p className="text-[11px] text-[#4A4A4A] tabular-nums">
                   Showing {Math.min(visibleCount, filteredProducts.length)} of {filteredProducts.length} products
                 </p>
                 <button
                   type="button"
                   onClick={() => setVisibleCount((c) => c + 12)}
-                  className="px-8 py-3 border border-[#D89682]/50 text-[#F5C7B8] hover:bg-[#D89682] hover:text-[#0A0A0A] text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                  className="px-8 py-3 rounded-lg border border-[#D94A77] text-[#D94A77] hover:bg-[#D94A77] hover:text-white text-xs font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
                 >
                   Load More Products
                 </button>
@@ -453,10 +468,10 @@ export const ShopPage: React.FC<ShopPageProps> = ({
 
         {/* Recently Viewed Shelf (localStorage — zero Firestore reads) */}
         {recentlyViewedProducts.length > 0 && (
-          <section className="pt-12 border-t border-[#D89682]/20 space-y-6">
-            <div className="flex items-center gap-2 text-[#D89682]">
+          <section className="pt-12 border-t border-[#FCE4EC] space-y-6">
+            <div className="flex items-center gap-2 text-[#D94A77]">
               <Clock className="w-4 h-4" />
-              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#faf7f2]">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1F1F1F]">
                 Recently Viewed
               </h2>
             </div>
@@ -465,8 +480,9 @@ export const ShopPage: React.FC<ShopPageProps> = ({
                 <ProductCard
                   key={`rv-${p.id}`}
                   product={p}
-                  variant="dark"
+                  variant="light"
                   onSelectProduct={onSelectProduct}
+                  onQuickView={onQuickView}
                   onInstantWhatsApp={onInstantWhatsApp}
                 />
               ))}

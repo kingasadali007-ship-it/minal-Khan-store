@@ -114,11 +114,13 @@ export interface CartCustomBoxItem {
 export type CartItem = CartStandardItem | CartCustomBoxItem;
 
 export type OrderStatus =
+  | 'Pending'
   | 'Payment Pending'
   | 'Payment Verified'
   | 'Confirmed'
   | 'Preparing'
   | 'Ready'
+  | 'Dispatched'
   | 'Out for Delivery'
   | 'Delivered'
   | 'Cancelled'

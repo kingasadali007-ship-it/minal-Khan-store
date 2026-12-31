@@ -9,8 +9,8 @@ import { Footer } from './components/Footer';
 import { AnnouncementBar } from './components/AnnouncementBar';
 import { SplashScreen } from './components/SplashScreen';
 import { FloatingWhatsAppHelp } from './components/FloatingWhatsAppHelp';
-import { SponsoredCornerAd } from './components/SponsoredCornerAd';
-import { AdConsentBanner } from './components/AdConsentBanner';
+import { CartDrawer } from './components/CartDrawer';
+import { QuickViewModal } from './components/QuickViewModal';
 import { HomePage } from './pages/HomePage';
 import { OrderWhatsAppModal } from './components/OrderWhatsAppModal';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -91,6 +91,10 @@ function AppContent() {
 
   // Search Modal State
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+
+  // Slide-out Cart Drawer & Quick View Modal
+  const [isCartDrawerOpen, setIsCartDrawerOpen] = useState(false);
+  const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && products.length > 0 && !selectedProduct) {
@@ -230,8 +234,8 @@ function AppContent() {
     storeSettings.animationSettings?.pageTransitions !== false;
 
   const RouteFallback = (
-    <div className="min-h-[60vh] flex items-center justify-center bg-[#0A0A0A]">
-      <div className="w-8 h-8 rounded-full border-2 border-[#D89682]/30 border-t-[#D89682] animate-spin" />
+    <div className="min-h-[60vh] flex items-center justify-center bg-white">
+      <div className="w-8 h-8 rounded-full border-2 border-[#FCE4EC] border-t-[#E85D88] animate-spin" />
     </div>
   );
 
@@ -252,18 +256,9 @@ function AppContent() {
     );
   }
 
-  const isDarkView =
-    currentView === 'home' ||
-    currentView === 'shop' ||
-    currentView === 'categories' ||
-    currentView === 'product-detail' ||
-    currentView === 'account';
-
   return (
     <div
-      className={`min-h-screen flex flex-col font-sans selection:bg-[#D89682] selection:text-[#0A0A0A] overflow-x-hidden w-full max-w-full ${
-        isDarkView ? 'bg-[#0A0A0A] text-[#faf7f2]' : 'bg-[#faf7f2] text-[#1c1917]'
-      }`}
+      className="min-h-screen flex flex-col font-sans bg-white text-[#1F1F1F] selection:bg-[#E85D88] selection:text-white overflow-x-hidden w-full max-w-full"
     >
       {showSplash && <SplashScreen onFinish={() => setShowSplash(false)} />}
 
@@ -280,6 +275,7 @@ function AppContent() {
         currentView={currentView}
         setCurrentView={navigateToView}
         onOpenSearch={() => setIsSearchOpen(true)}
+        onOpenCartDrawer={() => setIsCartDrawerOpen(true)}
         onSelectProduct={handleSelectProduct}
         onSelectCategoryFilter={handleSelectCategoryFilter}
         onSearchSubmit={handleSearchSubmit}
@@ -292,6 +288,7 @@ function AppContent() {
               <HomePage
                 setCurrentView={navigateToView}
                 onSelectProduct={handleSelectProduct}
+                onQuickView={(p) => setQuickViewProduct(p)}
                 onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
                 onSelectCategoryFilter={(cat) => handleSelectCategoryFilter(cat)}
                 onSelectOccasionFilter={handleSelectOccasionFilter}
@@ -302,6 +299,7 @@ function AppContent() {
               <ShopPage
                 setCurrentView={navigateToView}
                 onSelectProduct={handleSelectProduct}
+                onQuickView={(p) => setQuickViewProduct(p)}
                 onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
                 initialCategoryFilter={categoryFilter}
                 initialSubcategoryFilter={subcategoryFilter}
@@ -358,6 +356,7 @@ function AppContent() {
               <WishlistPage
                 setCurrentView={navigateToView}
                 onSelectProduct={handleSelectProduct}
+                onQuickView={(p) => setQuickViewProduct(p)}
                 onInstantWhatsApp={(p) => handleInstantWhatsAppProduct(p, 1)}
               />
             )}
@@ -376,11 +375,21 @@ function AppContent() {
 
       <Footer setCurrentView={navigateToView} />
 
-      <SponsoredCornerAd currentView={currentView} onNavigate={navigateToView} />
-
-      <AdConsentBanner currentView={currentView} onNavigate={navigateToView} />
-
       <FloatingWhatsAppHelp />
+
+      <CartDrawer
+        isOpen={isCartDrawerOpen}
+        onClose={() => setIsCartDrawerOpen(false)}
+        onCheckout={() => navigateToView('checkout')}
+        onViewCartPage={() => navigateToView('cart')}
+        onWhatsAppCheckout={() => handleOpenCartWhatsApp()}
+      />
+
+      <QuickViewModal
+        product={quickViewProduct}
+        onClose={() => setQuickViewProduct(null)}
+        onViewFullDetail={handleSelectProduct}
+      />
 
       <SearchModal
         isOpen={isSearchOpen}

@@ -41,14 +41,15 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
   )}`;
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
-      <div className="bg-[#0A0A0A] text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-16">
+    <div className="bg-white min-h-screen">
+      <div className="bg-[#FFF5F8] text-[#1F1F1F] border-b border-[#FCE4EC] py-14 sm:py-16">
         <div className="max-w-3xl mx-auto px-4 text-center space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D94A77]">
             WhatsApp-Only Tracking Desk
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold">Track Your Order</h1>
-          <p className="text-xs sm:text-sm text-[#faf7f2]/75 leading-relaxed">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#1F1F1F]">Track Your Order</h1>
+          <div className="mk-gold-rule w-20 mx-auto" />
+          <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
             All order status enquiries and courier tracking updates are handled directly through our official WhatsApp concierge.
           </p>
         </div>
@@ -56,9 +57,9 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 py-12 space-y-8">
         {/* Main WhatsApp Tracking Card */}
-        <div className="bg-white rounded-2xl border border-[#e6dcc8] p-6 sm:p-8 shadow-xs space-y-5">
+        <div className="bg-white rounded-2xl border border-[#FCE4EC] p-6 sm:p-8 shadow-xs space-y-5">
           <div className="space-y-1">
-            <h2 className="font-display text-lg font-bold text-[#0A0A0A]">
+            <h2 className="font-display text-lg font-bold text-[#1F1F1F]">
               Check Live Status on WhatsApp
             </h2>
             <p className="text-xs text-stone-500">
@@ -73,15 +74,15 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
               value={orderRef}
               onChange={(e) => setOrderRef(e.target.value.toUpperCase())}
               placeholder="MK-XXXXXX"
-              className="w-full pl-10 pr-4 py-3 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] text-sm font-mono uppercase outline-none focus:border-[#D89682]"
+              className="w-full pl-10 pr-4 py-3 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-sm font-mono uppercase outline-none focus:border-[#E85D88]"
             />
           </div>
 
           {matchedOrder && (
-            <div className="p-4 rounded-xl bg-[#faf7f2] border border-[#D89682]/40 space-y-2 text-xs">
+            <div className="p-4 rounded-xl bg-[#FFF5F8] border border-[#E85D88]/40 space-y-2 text-xs">
               <div className="flex items-center justify-between">
-                <span className="font-mono font-bold text-[#0A0A0A]">{matchedOrder.orderNumber}</span>
-                <span className="font-bold text-[#9E5B49]">{matchedOrder.orderStatus}</span>
+                <span className="font-mono font-bold text-[#1F1F1F]">{matchedOrder.orderNumber}</span>
+                <span className="font-bold text-[#D94A77]">{matchedOrder.orderStatus}</span>
               </div>
               <p className="text-stone-600">
                 City: {matchedOrder.city} · Total: Rs. {matchedOrder.totalAmount.toLocaleString()}
@@ -107,7 +108,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
           </a>
 
           <div className="flex items-center justify-center gap-2 text-[11px] text-stone-500">
-            <Clock className="w-3.5 h-3.5 text-[#D89682]" />
+            <Clock className="w-3.5 h-3.5 text-[#E85D88]" />
             <span>Our team responds promptly with courier verification and live dispatch details.</span>
           </div>
         </div>
@@ -115,21 +116,21 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
         {/* Saved Recent Orders on this device */}
         {combined.length > 0 && (
           <div className="space-y-3">
-            <h3 className="font-display text-sm uppercase tracking-[0.18em] font-bold text-[#0A0A0A]">
+            <h3 className="font-display text-sm uppercase tracking-[0.18em] font-bold text-[#1F1F1F]">
               Recent Orders on This Account / Device
             </h3>
             <div className="space-y-2.5">
               {combined.map((ord) => (
                 <div
                   key={ord.id || ord.orderNumber}
-                  className="bg-white rounded-xl border border-[#e6dcc8] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                  className="bg-white rounded-xl border border-[#FCE4EC] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div className="space-y-0.5">
                     <div className="flex items-center gap-2">
-                      <PackageCheck className="w-4 h-4 text-[#D89682]" />
-                      <span className="font-mono font-bold text-[#0A0A0A]">{ord.orderNumber}</span>
+                      <PackageCheck className="w-4 h-4 text-[#E85D88]" />
+                      <span className="font-mono font-bold text-[#1F1F1F]">{ord.orderNumber}</span>
                       <span className="text-stone-300">·</span>
-                      <span className="font-semibold text-[#9E5B49]">{ord.orderStatus}</span>
+                      <span className="font-semibold text-[#D94A77]">{ord.orderStatus}</span>
                     </div>
                     <p className="text-stone-500 tabular-nums">
                       {ord.city} · Rs. {ord.totalAmount.toLocaleString()}
@@ -138,7 +139,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
                   <button
                     type="button"
                     onClick={() => setOrderRef(ord.orderNumber)}
-                    className="px-3.5 py-1.5 rounded-lg border border-[#e6dcc8] hover:border-[#D89682] text-[#0A0A0A] font-semibold cursor-pointer self-start sm:self-auto"
+                    className="px-3.5 py-1.5 rounded-lg border border-[#FCE4EC] hover:border-[#E85D88] text-[#1F1F1F] font-semibold cursor-pointer self-start sm:self-auto"
                   >
                     Select Reference
                   </button>
@@ -152,7 +153,7 @@ export const TrackOrderPage: React.FC<TrackOrderPageProps> = ({ setCurrentView }
           <button
             type="button"
             onClick={() => setCurrentView('shop')}
-            className="text-xs font-bold uppercase tracking-[0.16em] text-[#9E5B49] hover:text-[#0A0A0A] cursor-pointer"
+            className="text-xs font-bold uppercase tracking-[0.16em] text-[#D94A77] hover:text-[#1F1F1F] cursor-pointer"
           >
             Continue Exploring Gifts
           </button>

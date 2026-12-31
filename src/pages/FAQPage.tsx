@@ -20,17 +20,18 @@ export const FAQPage: React.FC<FAQPageProps> = () => {
   const cleanPhone = (storeSettings.whatsappNumber || '923001234567').replace(/[^0-9]/g, '');
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
-      <div className="bg-[#0A0A0A] text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-16">
+    <div className="bg-white min-h-screen">
+      <div className="bg-[#FFF5F8] text-[#1F1F1F] border-b border-[#FCE4EC] py-14 sm:py-16">
         <div className="max-w-3xl mx-auto px-4 text-center space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D94A77]">
             Help Desk
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#1F1F1F]">
             Frequently Asked Questions
           </h1>
-          <p className="text-xs sm:text-sm text-[#faf7f2]/75">
-            Orders, advance payments, WhatsApp tracking, and nationwide delivery across Pakistan.
+          <div className="mk-gold-rule w-20 mx-auto" />
+          <p className="text-xs sm:text-sm text-[#4A4A4A]">
+            Orders, Cash on Delivery, WhatsApp tracking, and nationwide delivery across Pakistan.
           </p>
         </div>
       </div>
@@ -43,7 +44,7 @@ export const FAQPage: React.FC<FAQPageProps> = () => {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search questions..."
-            className="w-full pl-10 pr-4 py-3 bg-white border border-[#e6dcc8] rounded-xl text-xs sm:text-sm outline-none focus:border-[#D89682]"
+            className="w-full pl-10 pr-4 py-3 bg-white border border-[#FCE4EC] rounded-xl text-xs sm:text-sm outline-none focus:border-[#E85D88]"
           />
         </div>
 
@@ -53,24 +54,24 @@ export const FAQPage: React.FC<FAQPageProps> = () => {
             return (
               <div
                 key={faq.id}
-                className="bg-white rounded-2xl border border-[#e6dcc8] overflow-hidden"
+                className="bg-white rounded-2xl border border-[#FCE4EC] overflow-hidden"
               >
                 <button
                   type="button"
                   onClick={() => setOpenIndex(isOpen ? null : idx)}
-                  className="w-full p-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#faf7f2] transition-colors"
+                  className="w-full p-5 flex items-center justify-between gap-4 text-left cursor-pointer hover:bg-[#FFF5F8] transition-colors"
                 >
-                  <span className="font-display text-sm sm:text-base font-bold text-[#0A0A0A]">
+                  <span className="font-display text-sm sm:text-base font-bold text-[#1F1F1F]">
                     {faq.question}
                   </span>
                   <ChevronDown
-                    className={`w-4 h-4 text-[#D89682] shrink-0 transition-transform ${
+                    className={`w-4 h-4 text-[#E85D88] shrink-0 transition-transform ${
                       isOpen ? 'rotate-180' : ''
                     }`}
                   />
                 </button>
                 {isOpen && (
-                  <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-[#f2ece0]">
+                  <div className="px-5 pb-5 pt-2 text-xs sm:text-sm text-stone-600 leading-relaxed border-t border-[#FFF0F5]">
                     {faq.answer}
                   </div>
                 )}
@@ -79,10 +80,10 @@ export const FAQPage: React.FC<FAQPageProps> = () => {
           })}
         </div>
 
-        <div className="p-7 rounded-2xl bg-[#0A0A0A] border border-[#D89682]/30 text-[#faf7f2] flex flex-col sm:flex-row items-center justify-between gap-5">
+        <div className="p-7 rounded-2xl bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] flex flex-col sm:flex-row items-center justify-between gap-5">
           <div className="space-y-1 text-center sm:text-left">
-            <h3 className="font-display text-lg font-bold">Still have a question?</h3>
-            <p className="text-xs text-[#faf7f2]/70">
+            <h3 className="font-display text-lg font-bold text-[#1F1F1F]">Still have a question?</h3>
+            <p className="text-xs text-[#4A4A4A]">
               Reach our gifting team directly on WhatsApp.
             </p>
           </div>

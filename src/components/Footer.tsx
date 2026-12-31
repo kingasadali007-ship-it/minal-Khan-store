@@ -15,7 +15,7 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
   )}`;
 
   return (
-    <footer className="bg-[#0A0A0A] text-[#faf7f2] border-t border-[#D89682]/25">
+    <footer className="bg-[#FFF5F8] text-[#1F1F1F] border-t border-[#FCE4EC]">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 sm:py-16">
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-10">
           {/* Brand */}
@@ -25,12 +25,12 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
               onClick={() => setCurrentView('home')}
               className="cursor-pointer"
             >
-              <BrandLogo variant="light" size="md" showWordmark showTagline />
+              <BrandLogo variant="dark" size="md" showWordmark showTagline />
             </button>
-            <p className="text-xs sm:text-[13px] text-[#faf7f2]/65 leading-relaxed max-w-xs">
+            <p className="text-xs sm:text-[13px] text-[#4A4A4A] leading-relaxed max-w-xs">
               Luxury gifts, curated fragrances, timepieces, leather goods, and bespoke keepsake boxes delivered across Pakistan with care.
             </p>
-            <div className="flex items-center gap-4 text-[11px] text-[#D89682]/85 pt-1">
+            <div className="flex items-center gap-4 text-[11px] text-[#D94A77] font-medium pt-1">
               <span className="inline-flex items-center gap-1.5">
                 <ShieldCheck className="w-3.5 h-3.5" />
                 Verified Orders
@@ -44,10 +44,10 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
 
           {/* Explore */}
           <div className="space-y-4">
-            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D94A77] font-bold">
               Collections
             </h4>
-            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#faf7f2]/75">
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#4A4A4A]">
               {[
                 { label: 'Shop All Gifts', view: 'shop' },
                 { label: 'Categories', view: 'categories' },
@@ -59,7 +59,7 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
                   <button
                     type="button"
                     onClick={() => setCurrentView(link.view)}
-                    className="hover:text-[#D89682] transition-colors cursor-pointer"
+                    className="hover:text-[#D94A77] transition-colors cursor-pointer"
                   >
                     {link.label}
                   </button>
@@ -70,23 +70,23 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
 
           {/* Information */}
           <div className="space-y-4">
-            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D94A77] font-bold">
               Information
             </h4>
-            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#faf7f2]/75">
+            <ul className="space-y-2.5 text-xs sm:text-[13px] text-[#4A4A4A]">
               {[
-                { label: 'About MINAL KHAN', view: 'about' },
+                { label: 'About Us', view: 'about' },
+                { label: 'Contact Us', view: 'contact' },
                 { label: 'Shipping & Delivery', view: 'shipping' },
-                { label: 'FAQs', view: 'faq' },
-                { label: 'Contact & Support', view: 'contact' },
+                { label: 'Return & Exchange Policy', view: 'terms' },
                 { label: 'Privacy Policy', view: 'privacy' },
-                { label: 'Terms & Conditions', view: 'terms' },
+                { label: 'FAQs', view: 'faq' },
               ].map((link) => (
-                <li key={link.view}>
+                <li key={link.label}>
                   <button
                     type="button"
                     onClick={() => setCurrentView(link.view)}
-                    className="hover:text-[#D89682] transition-colors cursor-pointer"
+                    className="hover:text-[#D94A77] transition-colors cursor-pointer"
                   >
                     {link.label}
                   </button>
@@ -99,7 +99,7 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
                   )}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="hover:text-[#D89682] transition-colors inline-flex items-center gap-1"
+                  className="hover:text-[#D94A77] transition-colors inline-flex items-center gap-1"
                 >
                   <span>Order Enquiry (WhatsApp)</span>
                   <ArrowUpRight className="w-3 h-3 opacity-70" />
@@ -108,38 +108,65 @@ export const Footer: React.FC<FooterProps> = ({ setCurrentView }) => {
             </ul>
           </div>
 
-          {/* WhatsApp-Only Support */}
+          {/* WhatsApp-Only Support & Socials */}
           <div className="space-y-4">
-            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D89682] font-bold">
-              WhatsApp Concierge
+            <h4 className="font-display text-xs uppercase tracking-[0.22em] text-[#D94A77] font-bold">
+              Customer Care
             </h4>
-            <p className="text-xs text-[#faf7f2]/65 leading-relaxed">
-              Customer support and order status enquiries are handled exclusively via our official WhatsApp line.
+            <p className="text-xs text-[#4A4A4A] leading-relaxed">
+              24/7 WhatsApp concierge for instant orders, luxury gift wrapping requests, and live tracking updates.
             </p>
 
             <a
               href={waHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn-gold-shimmer inline-flex items-center gap-2 px-5 py-3 rounded-lg text-xs font-bold uppercase tracking-[0.14em]"
+              className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-[0.14em] transition-colors shadow-sm"
             >
               <MessageCircle className="w-4 h-4" />
               <span>Chat on WhatsApp</span>
               <ArrowUpRight className="w-3.5 h-3.5" />
             </a>
 
+            <div className="flex items-center gap-2.5 pt-1 text-[11px] font-semibold">
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#FCE4EC] hover:border-[#E85D88] text-[#1F1F1F] hover:text-[#D94A77] transition-colors"
+              >
+                WhatsApp
+              </a>
+              <a
+                href="https://instagram.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#FCE4EC] hover:border-[#E85D88] text-[#1F1F1F] hover:text-[#D94A77] transition-colors"
+              >
+                Instagram
+              </a>
+              <a
+                href="https://facebook.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-3 py-1.5 rounded-lg bg-white border border-[#FCE4EC] hover:border-[#E85D88] text-[#1F1F1F] hover:text-[#D94A77] transition-colors"
+              >
+                Facebook
+              </a>
+            </div>
+
             {storeSettings.address && (
-              <p className="flex items-start gap-2 text-[11px] text-[#faf7f2]/55 pt-1">
-                <MapPin className="w-3.5 h-3.5 text-[#D89682] shrink-0 mt-0.5" />
+              <p className="flex items-start gap-2 text-[11px] text-[#4A4A4A] pt-1">
+                <MapPin className="w-3.5 h-3.5 text-[#D94A77] shrink-0 mt-0.5" />
                 <span>{storeSettings.address}</span>
               </p>
             )}
           </div>
         </div>
 
-        <div className="mt-12 pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#faf7f2]/50">
+        <div className="mt-12 pt-6 border-t border-[#FCE4EC] flex flex-col sm:flex-row items-center justify-between gap-3 text-[11px] text-[#5C5454]">
           <p>© {new Date().getFullYear()} MINAL KHAN. All rights reserved.</p>
-          <p>English Storefront · Pakistan Nationwide Delivery · WhatsApp-Only Support</p>
+          <p>Cash on Delivery & Online Transfer · Pakistan Nationwide Delivery · 24/7 WhatsApp Support</p>
         </div>
       </div>
     </footer>

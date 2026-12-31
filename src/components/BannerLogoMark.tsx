@@ -13,9 +13,9 @@ interface BannerLogoMarkProps {
 }
 
 /**
- * Prominent dark translucent glass pill overlaying `MinalKhanLogo` on the front
+ * Prominent frosted white/blush glass pill overlaying `MinalKhanLogo` on the front
  * of every Collection Banner and collection card across the website.
- * Glass styling: rgba(10, 10, 10, 0.72), backdrop-filter: blur(8px), 1px #D89682 border.
+ * The MinalKhanLogo SVG and typography remain strictly unchanged.
  */
 export const BannerLogoMark: React.FC<BannerLogoMarkProps> = ({
   forceShow = false,
@@ -61,14 +61,14 @@ export const BannerLogoMark: React.FC<BannerLogoMarkProps> = ({
       className={`pointer-events-none select-none absolute z-30 ${positionClasses[position]} ${className}`}
     >
       <div
-        className={`inline-flex items-center rounded-full border border-[#D89682] shadow-[0_6px_22px_rgba(0,0,0,0.65)] ${pillPadding}`}
+        className={`inline-flex items-center rounded-full border border-[#F5B8CC] shadow-[0_6px_20px_rgba(217,74,119,0.18)] ${pillPadding}`}
         style={{
-          backgroundColor: 'rgba(10, 10, 10, 0.72)',
-          backdropFilter: 'blur(8px)',
-          WebkitBackdropFilter: 'blur(8px)',
+          backgroundColor: 'rgba(255, 255, 255, 0.92)',
+          backdropFilter: 'blur(10px)',
+          WebkitBackdropFilter: 'blur(10px)',
         }}
       >
-        <MinalKhanLogo size={logoSize} showText variant="light" />
+        <MinalKhanLogo size={logoSize} showText variant="dark" />
       </div>
     </div>
   );

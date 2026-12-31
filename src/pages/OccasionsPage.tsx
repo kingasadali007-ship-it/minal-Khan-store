@@ -14,15 +14,15 @@ export const OccasionsPage: React.FC<OccasionsPageProps> = ({ onSelectOccasion }
   const animEnabled = storeSettings.animationSettings?.enabled !== false;
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
-      <div className="relative bg-glossy-obsidian text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-16 overflow-hidden">
-        <BannerLogoMark sizeOverride="sm" />
+    <div className="bg-white min-h-screen">
+      <div className="relative bg-[#FFF5F8] text-[#1F1F1F] border-b border-[#FCE4EC] py-14 sm:py-16 overflow-hidden">
         <div className="relative z-10 max-w-3xl mx-auto px-4 text-center space-y-2.5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D94A77]">
             Milestones & Celebrations
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-bold">Gifts by Occasion</h1>
-          <p className="text-xs sm:text-sm text-[#faf7f2]/70 leading-relaxed">
+          <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#1F1F1F]">Gifts by Occasion</h1>
+          <div className="mk-gold-rule w-20 mx-auto" />
+          <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">
             Curated gifts for weddings, anniversaries, birthdays, Eid, graduations, and corporate appreciation across Pakistan.
           </p>
         </div>
@@ -40,34 +40,34 @@ export const OccasionsPage: React.FC<OccasionsPageProps> = ({ onSelectOccasion }
                 <button
                   type="button"
                   onClick={() => onSelectOccasion(occ.name)}
-                  className="group w-full h-full bg-white rounded-2xl border border-[#e6dcc8] hover:border-[#D89682] overflow-hidden text-left shadow-xs hover:shadow-xl transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation flex flex-col cursor-pointer"
+                  className="group w-full h-full bg-white rounded-2xl border border-[#FCE4EC] hover:border-[#E85D88] overflow-hidden text-left shadow-xs hover:shadow-xl transform-gpu transition-[border-color,box-shadow,transform] duration-150 active:scale-[0.985] touch-manipulation flex flex-col cursor-pointer"
                 >
-                  <div className="relative aspect-[16/10] w-full bg-[#141110] overflow-hidden">
+                  <div className="relative aspect-[16/10] w-full bg-[#FFF5F8] overflow-hidden">
                     {occ.imageUrl ? (
                       <SmartImage
                         src={occ.imageUrl}
                         alt={occ.name}
                         priority={idx < 3}
-                        shimmerVariant="dark"
+                        shimmerVariant="light"
                         className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#D89682]">
+                      <div className="w-full h-full flex items-center justify-center text-[#D94A77]">
                         <Gift className="w-10 h-10" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/75 via-transparent to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
                     <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between">
                       <div>
                         {occ.badge && (
-                          <span className="text-[10px] uppercase tracking-[0.18em] text-[#D89682] font-semibold block">
+                          <span className="text-[10px] uppercase tracking-[0.18em] text-[#F5B8CC] font-semibold block">
                             {occ.badge}
                           </span>
                         )}
-                        <h2 className="font-display text-xl font-bold text-[#faf7f2]">{occ.name}</h2>
+                        <h2 className="font-display text-xl font-bold text-white">{occ.name}</h2>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#F5C7B8] tabular-nums">
+                      <span className="text-[11px] font-semibold text-[#FCE4EC] tabular-nums">
                         {count} {count === 1 ? 'Item' : 'Items'}
                       </span>
                     </div>
@@ -76,9 +76,9 @@ export const OccasionsPage: React.FC<OccasionsPageProps> = ({ onSelectOccasion }
                     <p className="text-xs text-stone-600 leading-relaxed line-clamp-2">
                       {occ.description || 'Thoughtful keepsakes paired for memorable moments.'}
                     </p>
-                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#0A0A0A] group-hover:text-[#9E5B49] transition-colors">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#1F1F1F] group-hover:text-[#D94A77] transition-colors">
                       <span>Browse Gifts</span>
-                      <ArrowRight className="w-3.5 h-3.5 text-[#D89682] group-hover:translate-x-1 transition-transform" />
+                      <ArrowRight className="w-3.5 h-3.5 text-[#E85D88] group-hover:translate-x-1 transition-transform" />
                     </span>
                   </div>
                 </button>

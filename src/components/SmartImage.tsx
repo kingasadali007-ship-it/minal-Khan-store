@@ -32,7 +32,7 @@ export const SmartImage: React.FC<SmartImageProps> = ({
   onLoad,
   onError,
   hideSkeleton = false,
-  shimmerVariant = 'dark',
+  shimmerVariant = 'light',
 }) => {
   const imgRef = useRef<HTMLImageElement | null>(null);
   const [loaded, setLoaded] = useState(false);

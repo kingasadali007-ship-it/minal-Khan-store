@@ -10,7 +10,6 @@ import {
   Users,
   TicketPercent,
   Layers,
-  Megaphone,
   CreditCard,
   MessageSquareQuote,
   BookOpen,
@@ -33,7 +32,6 @@ import {
   AlertTriangle,
   Crown,
   Globe,
-  Banknote,
   Mail,
 } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
@@ -55,7 +53,6 @@ import {
 import { AdminSecurityGate } from './components/AdminSecurityGate';
 import { AdminHomepageTab } from './components/AdminHomepageTab';
 import { AdminCouponsTab } from './components/AdminCouponsTab';
-import { AdminAdsAndPromoTab } from './components/AdminAdsAndPromoTab';
 import { AdminPoliciesTab } from './components/AdminPoliciesTab';
 import { AdminPaymentsTab } from './components/AdminPaymentsTab';
 import { AdminSecurityTab } from './components/AdminSecurityTab';
@@ -64,7 +61,6 @@ import { AdminBlogsTab } from './components/AdminBlogsTab';
 import { AdminFaqsTab } from './components/AdminFaqsTab';
 import { AdminBrandThemeTab } from './components/AdminBrandThemeTab';
 import { AdminNavSeoTab } from './components/AdminNavSeoTab';
-import { AdminPaidAdBoxesTab } from './components/AdminPaidAdBoxesTab';
 import { AdminContactMessagesTab } from './components/AdminContactMessagesTab';
 
 type AdminTabId =
@@ -81,8 +77,6 @@ type AdminTabId =
   | 'brand'
   | 'homepage'
   | 'navseo'
-  | 'paid_ads'
-  | 'promo'
   | 'payments'
   | 'reviews'
   | 'blogs'
@@ -96,12 +90,14 @@ interface AdminDashboardProps {
 }
 
 const ORDER_STATUS_OPTIONS: OrderStatus[] = [
+  'New',
+  'Pending',
   'Payment Pending',
   'Payment Verified',
-  'New',
   'Confirmed',
   'Preparing',
   'Ready',
+  'Dispatched',
   'Out for Delivery',
   'Delivered',
   'Cancelled',
@@ -228,7 +224,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
       .filter((o) => o && o.orderStatus !== 'Cancelled')
       .reduce((sum, o) => sum + (Number(o.totalAmount) || 0), 0);
     const pendingOrders = safeOrders.filter(
-      (o) => o && ['Payment Pending', 'New', 'Confirmed', 'Preparing'].includes(o.orderStatus)
+      (o) => o && ['Pending', 'Payment Pending', 'New', 'Confirmed', 'Preparing'].includes(o.orderStatus)
     ).length;
     const lowStock = safeProducts.filter(
       (p) => p && (Number(p.stock) || 0) <= (p.lowStockThreshold ?? 5)
@@ -600,8 +596,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
         { id: 'brand', label: 'Brand & Theme', icon: <Crown className="w-4 h-4" /> },
         { id: 'homepage', label: 'Homepage & Motion', icon: <Layers className="w-4 h-4" /> },
         { id: 'navseo', label: 'Navigation, SEO & Mail', icon: <Globe className="w-4 h-4" /> },
-        { id: 'paid_ads', label: '6 Paid Ad Slots', icon: <Banknote className="w-4 h-4" /> },
-        { id: 'promo', label: 'Promo & AdSense', icon: <Megaphone className="w-4 h-4" /> },
         { id: 'coupons', label: 'Coupons', icon: <TicketPercent className="w-4 h-4" />, badge: safeCoupons.length || undefined },
       ],
     },
@@ -756,21 +750,19 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
           )}
         </header>
 
-        {/* Connection / Error Banners */}
-        <div className="px-4 sm:px-6 pt-4 space-y-2">
-          {isTemporarilyUnavailable && connectionNotice && (
+        {/* Connection Notice (Admin only — public storefront stays clean) */}
+        {(isTemporarilyUnavailable || firestoreError) && (
+          <div className="px-4 sm:px-6 pt-4">
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-center gap-2">
-              <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
-              <span>{connectionNotice}</span>
+              {isTemporarilyUnavailable ? (
+                <WifiOff className="w-4 h-4 text-amber-600 shrink-0" />
+              ) : (
+                <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              )}
+              <span>{firestoreError || connectionNotice}</span>
             </div>
-          )}
-          {firestoreError && (
-            <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />
-              <span>{firestoreError}</span>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Workspace */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1400px] w-full mx-auto">
@@ -801,11 +793,11 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                   <p className="text-[11px] text-stone-400">Excludes cancelled orders</p>
                 </div>
                 <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-1">
-                  <span className="text-[11px] uppercase tracking-widest text-stone-500">Pending Orders</span>
+                  <span className="text-[11px] uppercase tracking-widest text-stone-500">Orders</span>
                   <p className="font-display text-2xl font-bold text-[#0A0A0A] tabular-nums">
-                    {kpis.pendingOrders}
+                    {safeOrders.length} <span className="text-sm font-medium text-amber-700">({kpis.pendingOrders} pending)</span>
                   </p>
-                  <p className="text-[11px] text-stone-500">Includes Payment Pending</p>
+                  <p className="text-[11px] text-stone-500">Website COD, Online & WhatsApp orders</p>
                 </div>
                 <div className="p-5 rounded-2xl bg-white border border-stone-200 space-y-1">
                   <span className="text-[11px] uppercase tracking-widest text-stone-500">Catalog Products</span>
@@ -829,7 +821,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                 {[
                   { label: 'Add New Product', action: () => { setActiveTab('products'); openProductEditor(); } },
                   { label: 'Manage Homepage & Motion', action: () => setActiveTab('homepage') },
-                  { label: 'Sponsored Ad ON / OFF', action: () => setActiveTab('promo') },
+                  { label: 'View Orders & WhatsApp', action: () => setActiveTab('orders') },
                   { label: 'Payments & Gateways', action: () => setActiveTab('payments') },
                 ].map((q) => (
                   <button
@@ -1691,7 +1683,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
               </div>
 
               <div className="flex flex-wrap gap-2 text-xs">
-                {['All', 'Payment Pending', 'Payment Verified', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered', 'Cancelled'].map(
+                {['All', 'New', 'Pending', 'Payment Pending', 'Confirmed', 'Dispatched', 'Delivered', 'Cancelled'].map(
                   (st) => (
                     <button
                       key={st}
@@ -1767,9 +1759,30 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                             {ord.city} · {ord.paymentMethod}
                             {ord.couponCode ? ` · Code: ${ord.couponCode}` : ''}
                           </span>
-                          <span className="font-bold text-[#0A0A0A] tabular-nums">
-                            PKR {Number(ord.totalAmount).toLocaleString()}
-                          </span>
+                          <div className="flex items-center gap-2.5">
+                            <a
+                              href={`https://wa.me/${sanitizePhoneForWa(
+                                ord.whatsappNumber || ord.customerPhone
+                              )}?text=${encodeURIComponent(
+                                `Assalam-o-Alaikum ${ord.customerName}, update on your MINAL KHAN order ${ord.orderNumber}: Status is now "${ord.orderStatus}".${
+                                  ord.trackingNumber
+                                    ? ` Tracking (${ord.courierPartner || 'TCS'}): ${ord.trackingNumber}.`
+                                    : ''
+                                } Thank you for shopping with MINAL KHAN!`
+                              )}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={(e) => e.stopPropagation()}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[10px] font-bold transition-colors"
+                              title="Send WhatsApp Update"
+                            >
+                              <PhoneCall className="w-3 h-3" />
+                              <span>Send WhatsApp Update</span>
+                            </a>
+                            <span className="font-bold text-[#0A0A0A] tabular-nums">
+                              PKR {Number(ord.totalAmount).toLocaleString()}
+                            </span>
+                          </div>
                         </div>
                       </div>
                     ))}
@@ -2063,7 +2076,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
                             className="w-full py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-600 text-white font-bold flex items-center justify-center gap-1.5"
                           >
                             <PhoneCall className="w-3.5 h-3.5" />
-                            <span>Notify on WhatsApp</span>
+                            <span>Send WhatsApp Update</span>
                           </a>
                         </div>
                       </>
@@ -2158,12 +2171,6 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({ onExitAdmin }) =
 
           {/* NAVIGATION, SEO & NEWSLETTER */}
           {activeTab === 'navseo' && <AdminNavSeoTab />}
-
-          {/* SIX PAID ADVERTISING BOXES (IT'S MY EARNING) */}
-          {activeTab === 'paid_ads' && <AdminPaidAdBoxesTab />}
-
-          {/* PROMO & SPONSORED AD */}
-          {activeTab === 'promo' && <AdminAdsAndPromoTab />}
 
           {/* PAYMENTS & GATEWAYS */}
           {activeTab === 'payments' && <AdminPaymentsTab />}

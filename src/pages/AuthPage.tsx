@@ -47,13 +47,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
   };
 
   return (
-    <div className="bg-[#faf7f2] min-h-[80vh] flex items-center justify-center px-4 py-14">
-      <div className="w-full max-w-md bg-white rounded-2xl border border-[#e6dcc8] overflow-hidden shadow-xl">
-        <div className="bg-[#0A0A0A] p-7 text-center space-y-3 border-b border-[#D89682]/30">
+    <div className="bg-[#FFF5F8] min-h-[80vh] flex items-center justify-center px-4 py-14">
+      <div className="w-full max-w-md bg-white rounded-2xl border border-[#FCE4EC] overflow-hidden shadow-xl">
+        <div className="bg-gradient-to-br from-[#FFF5F8] to-[#FCE4EC] p-7 text-center space-y-3 border-b border-[#FCE4EC]">
           <div className="flex justify-center">
-            <BrandLogo variant="light" size="md" showWordmark />
+            <BrandLogo variant="dark" size="md" showWordmark />
           </div>
-          <p className="text-xs text-[#faf7f2]/70">
+          <p className="text-xs text-[#4A4A4A]">
             {mode === 'login' ? 'Sign in to view your saved gifts & orders' : 'Create your MINAL KHAN customer account'}
           </p>
         </div>
@@ -70,7 +70,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                    className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
                   />
                 </div>
               </div>
@@ -85,7 +85,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
                 />
               </div>
             </div>
@@ -99,7 +99,7 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  className="w-full pl-9 pr-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
                 />
               </div>
             </div>
@@ -116,13 +116,13 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
 
           <div className="relative text-center text-[11px] text-stone-400">
             <span className="bg-white px-3 relative z-10">or</span>
-            <div className="absolute inset-x-0 top-1/2 h-px bg-[#e6dcc8]" />
+            <div className="absolute inset-x-0 top-1/2 h-px bg-[#FCE4EC]" />
           </div>
 
           <button
             type="button"
             onClick={handleGoogle}
-            className="w-full py-2.5 rounded-lg border border-[#e6dcc8] hover:border-[#D89682] text-xs font-semibold text-[#0A0A0A] cursor-pointer transition-colors"
+            className="w-full py-2.5 rounded-lg border border-[#FCE4EC] hover:border-[#E85D88] text-xs font-semibold text-[#1F1F1F] cursor-pointer transition-colors"
           >
             Continue with Google
           </button>
@@ -131,16 +131,16 @@ export const AuthPage: React.FC<AuthPageProps> = ({ setCurrentView }) => {
             <button
               type="button"
               onClick={() => setMode(mode === 'login' ? 'signup' : 'login')}
-              className="text-[#9E5B49] font-semibold hover:text-[#0A0A0A] cursor-pointer"
+              className="text-[#D94A77] font-semibold hover:text-[#1F1F1F] cursor-pointer"
             >
               {mode === 'login' ? 'Need an account? Sign up' : 'Already have an account? Sign in'}
             </button>
             <button
               type="button"
               onClick={() => setCurrentView('admin')}
-              className="inline-flex items-center gap-1 text-stone-500 hover:text-[#0A0A0A] cursor-pointer"
+              className="inline-flex items-center gap-1 text-stone-500 hover:text-[#1F1F1F] cursor-pointer"
             >
-              <Shield className="w-3.5 h-3.5 text-[#D89682]" />
+              <Shield className="w-3.5 h-3.5 text-[#E85D88]" />
               <span>Admin</span>
             </button>
           </div>

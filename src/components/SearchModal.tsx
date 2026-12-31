@@ -68,22 +68,22 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             exit={{ opacity: 0, y: -12, scale: 0.98 }}
             transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-2xl bg-[#faf7f2] rounded-2xl border border-[#D89682]/40 shadow-2xl overflow-hidden"
+            className="w-full max-w-2xl bg-white rounded-2xl border border-[#FCE4EC] shadow-2xl overflow-hidden"
           >
-            <div className="flex items-center gap-3 px-5 py-4 bg-[#0A0A0A] border-b border-[#D89682]/30">
-              <Search className="w-4 h-4 text-[#D89682] shrink-0" />
+            <div className="flex items-center gap-3 px-5 py-4 bg-[#FFF5F8] border-b border-[#FCE4EC]">
+              <Search className="w-4 h-4 text-[#D94A77] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search perfumes, watches, wallets, gift boxes..."
-                className="flex-1 bg-transparent text-sm text-[#faf7f2] placeholder-[#faf7f2]/45 outline-none"
+                className="flex-1 bg-transparent text-sm text-[#1F1F1F] placeholder-[#6B6164] outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
-                className="p-1 text-[#faf7f2]/65 hover:text-[#D89682] transition-colors cursor-pointer"
+                className="p-1 text-[#4A4A4A] hover:text-[#D94A77] transition-colors cursor-pointer"
                 aria-label="Close search"
               >
                 <X className="w-4 h-4" />
@@ -91,12 +91,12 @@ export const SearchModal: React.FC<SearchModalProps> = ({
             </div>
 
             <div className="max-h-[60vh] overflow-y-auto p-4 space-y-2">
-              <p className="text-[11px] uppercase tracking-[0.16em] text-[#9E5B49] font-semibold px-2 pb-1">
+              <p className="text-[11px] uppercase tracking-[0.16em] text-[#D94A77] font-semibold px-2 pb-1">
                 {query.trim() ? `Results (${results.length})` : 'Popular Creations'}
               </p>
 
               {results.length === 0 ? (
-                <div className="text-center py-10 text-xs text-stone-500">
+                <div className="text-center py-10 text-xs text-[#4A4A4A]">
                   No gifts matched “{query}”. Try another keyword.
                 </div>
               ) : (
@@ -111,9 +111,9 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                         onSelectProduct(prod);
                         onClose();
                       }}
-                      className="w-full flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-white border border-transparent hover:border-[#e6dcc8] transition-all text-left cursor-pointer"
+                      className="w-full flex items-center gap-3.5 p-2.5 rounded-xl hover:bg-[#FFF5F8] border border-transparent hover:border-[#FCE4EC] transition-all text-left cursor-pointer"
                     >
-                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#141210] shrink-0 flex items-center justify-center">
+                      <div className="w-12 h-12 rounded-lg overflow-hidden bg-[#FFF5F8] border border-[#FCE4EC] shrink-0 flex items-center justify-center">
                         {prod.imageUrl ? (
                           <img
                             src={prod.imageUrl}
@@ -122,23 +122,23 @@ export const SearchModal: React.FC<SearchModalProps> = ({
                             referrerPolicy="no-referrer"
                           />
                         ) : (
-                          <Gift className="w-5 h-5 text-[#D89682]" />
+                          <Gift className="w-5 h-5 text-[#E85D88]" />
                         )}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-display text-sm font-bold text-[#0A0A0A] truncate">
+                        <p className="font-display text-sm font-bold text-[#1F1F1F] truncate">
                           {prod.name}
                         </p>
-                        <p className="text-[11px] text-stone-500 truncate">
+                        <p className="text-[11px] text-[#4A4A4A] truncate">
                           {prod.category}
                           {prod.subcategory ? ` · ${prod.subcategory}` : ''}
                         </p>
                       </div>
                       <div className="text-right shrink-0 flex items-center gap-2">
-                        <span className="text-xs font-bold text-[#0A0A0A] tabular-nums">
+                        <span className="text-xs font-bold text-[#D94A77] tabular-nums">
                           Rs. {price.toLocaleString()}
                         </span>
-                        <ArrowRight className="w-3.5 h-3.5 text-[#D89682]" />
+                        <ArrowRight className="w-3.5 h-3.5 text-[#E85D88]" />
                       </div>
                     </button>
                   );

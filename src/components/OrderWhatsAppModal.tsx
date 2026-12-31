@@ -96,9 +96,9 @@ export const OrderWhatsAppModal: React.FC<OrderWhatsAppModalProps> = ({
         subtotal: total,
         deliveryCharges: 0,
         totalAmount: total,
-        orderStatus: 'Payment Pending',
-        paymentMethod: 'Advance Payment (WhatsApp Confirmed)',
-        paymentStatus: 'Payment Pending',
+        orderStatus: 'New',
+        paymentMethod: 'WhatsApp / Cash on Delivery',
+        paymentStatus: 'Pending Verification',
       });
 
       const url = generateWhatsAppOrderUrl({
@@ -129,21 +129,21 @@ export const OrderWhatsAppModal: React.FC<OrderWhatsAppModalProps> = ({
     >
       <div
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-md bg-[#faf7f2] rounded-2xl border border-[#D89682]/40 overflow-hidden shadow-2xl"
+        className="w-full max-w-md bg-white rounded-2xl border border-[#FCE4EC] overflow-hidden shadow-2xl"
       >
-        <div className="bg-[#0A0A0A] px-6 py-4 flex items-center justify-between border-b border-[#D89682]/25">
+        <div className="bg-[#FFF5F8] px-6 py-4 flex items-center justify-between border-b border-[#FCE4EC]">
           <div>
-            <p className="text-[10px] uppercase tracking-[0.22em] text-[#D89682] font-semibold">
+            <p className="text-[10px] uppercase tracking-[0.22em] text-[#D94A77] font-semibold">
               WhatsApp Concierge
             </p>
-            <h3 className="font-display text-base font-bold text-[#faf7f2]">
+            <h3 className="font-display text-base font-bold text-[#1F1F1F]">
               Confirm Your Gift Order
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="text-[#faf7f2]/70 hover:text-[#D89682] cursor-pointer"
+            className="text-[#4A4A4A] hover:text-[#D94A77] cursor-pointer"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
@@ -152,69 +152,69 @@ export const OrderWhatsAppModal: React.FC<OrderWhatsAppModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-6 space-y-3.5 text-xs">
           <div>
-            <label className="block font-semibold text-stone-700 mb-1">Full Name *</label>
+            <label className="block font-semibold text-[#1F1F1F] mb-1">Full Name *</label>
             <input
               required
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-white border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] outline-none focus:border-[#E85D88]"
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block font-semibold text-stone-700 mb-1">WhatsApp Number *</label>
+              <label className="block font-semibold text-[#1F1F1F] mb-1">WhatsApp Number *</label>
               <input
                 required
                 type="tel"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-white border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] outline-none focus:border-[#E85D88]"
               />
             </div>
             <div>
-              <label className="block font-semibold text-stone-700 mb-1">City *</label>
+              <label className="block font-semibold text-[#1F1F1F] mb-1">City *</label>
               <input
                 required
                 type="text"
                 value={city}
                 onChange={(e) => setCity(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-white border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] outline-none focus:border-[#E85D88]"
               />
             </div>
           </div>
           <div>
-            <label className="block font-semibold text-stone-700 mb-1">Delivery Address *</label>
+            <label className="block font-semibold text-[#1F1F1F] mb-1">Delivery Address *</label>
             <input
               required
               type="text"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-white border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] outline-none focus:border-[#E85D88]"
             />
           </div>
           <div>
-            <label className="block font-semibold text-stone-700 mb-1">Note / Card Message</label>
+            <label className="block font-semibold text-[#1F1F1F] mb-1">Note / Card Message</label>
             <textarea
               rows={2}
               value={instructions}
               onChange={(e) => setInstructions(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-lg bg-white border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] text-[#1F1F1F] outline-none focus:border-[#E85D88]"
             />
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-stone-600 pt-1">
-            <ShieldCheck className="w-4 h-4 text-[#D89682] shrink-0" />
-            <span>Advance payment only — confirmed directly on WhatsApp.</span>
+          <div className="flex items-center gap-2 text-[11px] text-[#4A4A4A] pt-1">
+            <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
+            <span>Order saved with unique ID — complete instantly on WhatsApp (COD available).</span>
           </div>
 
           <button
             type="submit"
             disabled={sending}
-            className="btn-gold-shimmer w-full py-3 rounded-lg text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer"
+            className="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold uppercase tracking-[0.14em] flex items-center justify-center gap-2 disabled:opacity-50 cursor-pointer transition-colors"
           >
             <MessageCircle className="w-4 h-4" />
-            <span>{sending ? 'Preparing...' : 'Continue on WhatsApp'}</span>
+            <span>{sending ? 'Preparing...' : 'Complete Order on WhatsApp'}</span>
           </button>
         </form>
       </div>

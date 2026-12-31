@@ -6,20 +6,20 @@
     --font-display: 'Cinzel', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-    /* MINAL KHAN Luxury Deep Jet Black, Metallic Rose-Gold, Champagne Peach & Warm Bronze Palette */
-    --mk-obsidian: #0a0a0a;
-    --mk-onyx: #110f0f;
-    --mk-charcoal: #1a1615;
-    --mk-gold: #d89682;
-    --mk-gold-light: #f5c7b8;
-    --mk-gold-dark: #9e5b49;
-    --mk-gold-shadow: #4e2b22;
-    --mk-rose: #e5a998;
-    --mk-rose-soft: #f5c7b8;
-    --mk-ivory: #faf6f4;
-    --mk-cream: #efe1db;
-    --mk-border-light: #ead7cf;
-    --mk-border-dark: rgba(216, 150, 130, 0.28);
+    /* MINAL KHAN Luxury Soft Pink, Rose-Pink & Pure White Palette */
+    --mk-obsidian: #1f1f1f;
+    --mk-onyx: #2d2a2a;
+    --mk-charcoal: #4a4a4a;
+    --mk-gold: #e85d88;
+    --mk-gold-light: #fce4ec;
+    --mk-gold-dark: #d94a77;
+    --mk-gold-shadow: #b0365d;
+    --mk-rose: #f284a5;
+    --mk-rose-soft: #fce4ec;
+    --mk-ivory: #fff5f8;
+    --mk-cream: #fce4ec;
+    --mk-border-light: #fce4ec;
+    --mk-border-dark: rgba(232, 93, 136, 0.25);
   }
 
   html {
@@ -28,8 +28,8 @@
 
   body {
     font-family: var(--font-sans);
-    color: #faf6f4;
-    background-color: #0a0a0a;
+    color: #1f1f1f;
+    background-color: #ffffff;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -59,19 +59,28 @@
     linear-gradient(160deg, #131010 0%, #0a0a0a 48%, #0f0c0b 100%);
 }
 
-/* Luxury Metallic Rose-Gold Helpers */
+/* Soft Blush White Luxury Surface */
+.bg-blush-luxe {
+  background-color: #fff5f8;
+  background-image:
+    radial-gradient(ellipse 80% 55% at 50% 0%, rgba(252, 228, 236, 0.85) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 45% at 88% 100%, rgba(232, 93, 136, 0.08) 0%, transparent 70%),
+    linear-gradient(160deg, #ffffff 0%, #fff5f8 52%, #fce4ec 100%);
+}
+
+/* Luxury Rose-Pink Helpers */
 .bg-gold-gradient {
-  background: linear-gradient(135deg, #9e5b49 0%, #f5c7b8 50%, #d89682 100%);
+  background: linear-gradient(135deg, #d94a77 0%, #e85d88 55%, #f284a5 100%);
 }
 
 .text-gold-gradient {
-  background: linear-gradient(135deg, #f5c7b8 0%, #e5a998 52%, #b76e5a 100%);
+  background: linear-gradient(135deg, #d94a77 0%, #e85d88 52%, #f06292 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Realistic 3D Metallic Rose-Gold Lettering */
+/* Realistic 3D Rose-Pink Lettering (Light & Blush Background Ready) */
 .mk-gold-3d-wrap {
   position: relative;
   display: inline-block;
@@ -81,14 +90,11 @@
 .mk-gold-3d-depth {
   position: absolute;
   inset: 0;
-  color: var(--mk-gold-shadow);
+  color: #b0365d;
   text-shadow:
-    0 1px 0 #9e5b49,
-    0 2px 0 #6d3c30,
-    0 3px 0 #44231b,
-    0 4px 0 #26130f,
-    0 6px 14px rgba(0, 0, 0, 0.85),
-    0 0 22px rgba(216, 150, 130, 0.24);
+    0 1px 0 #c93f6b,
+    0 2px 0 #a32e53,
+    0 4px 12px rgba(217, 74, 119, 0.25);
   pointer-events: none;
   user-select: none;
 }
@@ -98,18 +104,17 @@
   z-index: 1;
   background-image: linear-gradient(
     180deg,
-    #fff0eb 0%,
-    #f5c7b8 24%,
-    #e5a998 52%,
-    #b76e5a 78%,
-    #f5c7b8 100%
+    #f284a5 0%,
+    #e85d88 45%,
+    #d94a77 82%,
+    #e85d88 100%
   );
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 
-/* Restrained Animated Specular Rose-Gold Shimmer */
+/* Restrained Animated Specular Rose-Pink Shimmer */
 @keyframes mk-gold-shimmer-sweep {
   0%, 100% {
     background-position: 0% 50%;
@@ -122,12 +127,11 @@
 .mk-gold-shimmer-text {
   background-image: linear-gradient(
     115deg,
-    #b76e5a 0%,
-    #f5c7b8 28%,
-    #fff4ef 46%,
-    #d89682 64%,
-    #9e5b49 84%,
-    #f5c7b8 100%
+    #c93f6b 0%,
+    #e85d88 30%,
+    #f7a8c0 50%,
+    #d94a77 72%,
+    #c93f6b 100%
   );
   background-size: 240% 100%;
   animation: mk-gold-shimmer-sweep 6.5s ease-in-out infinite;
@@ -135,15 +139,15 @@
 
 .mk-gold-rule {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(216, 150, 130, 0.62), transparent);
+  background: linear-gradient(90deg, transparent, rgba(232, 93, 136, 0.48), transparent);
 }
 
 .btn-gold-shimmer {
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #9e5b49 0%, #d89682 52%, #f5c7b8 100%);
-  color: #0a0a0a;
-  box-shadow: 0 8px 24px -10px rgba(216, 150, 130, 0.48), inset 0 1px 0 rgba(255, 240, 235, 0.55);
+  background: linear-gradient(135deg, #d94a77 0%, #e85d88 55%, #f0729a 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 24px -10px rgba(217, 74, 119, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
 .btn-gold-shimmer::after {
@@ -214,7 +218,7 @@
 .mk-skeleton {
   position: relative;
   overflow: hidden;
-  background-color: #ece5d8;
+  background-color: #fce4ec;
 }
 
 .mk-skeleton::after {
@@ -226,7 +230,7 @@
   background: linear-gradient(
     90deg,
     transparent 0%,
-    rgba(255, 252, 245, 0.65) 50%,
+    rgba(255, 245, 248, 0.85) 50%,
     transparent 100%
   );
   animation: mk-skeleton 1.35s ease-in-out infinite;
@@ -380,7 +384,7 @@
 .mk-intro-dust {
   position: absolute;
   border-radius: 9999px;
-  background: radial-gradient(circle, #fff3c9 0%, #D89682 60%, transparent 100%);
+  background: radial-gradient(circle, #ffffff 0%, #f284a5 55%, transparent 100%);
   animation-name: mk-intro-dust;
   animation-timing-function: ease-out;
   animation-iteration-count: infinite;
@@ -431,7 +435,7 @@ html.mk-no-motion *::after {
   right: 0;
   bottom: -4px;
   height: 1.5px;
-  background: linear-gradient(90deg, transparent, #d89682, transparent);
+  background: linear-gradient(90deg, transparent, #e85d88, transparent);
   transform: scaleX(0);
   transform-origin: center;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
@@ -456,18 +460,18 @@ html.mk-no-motion *::after {
   scrollbar-width: none;
 }
 
-/* Luxury Jet Black & Rose-Gold Scrollbar */
+/* Luxury Soft Pink & White Scrollbar */
 ::-webkit-scrollbar {
   width: 7px;
   height: 7px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0a0a;
+  background: #fff5f8;
 }
 ::-webkit-scrollbar-thumb {
-  background: linear-gradient(180deg, #f5c7b8, #9e5b49);
+  background: linear-gradient(180deg, #f284a5, #d94a77);
   border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #d89682;
+  background: #d94a77;
 }

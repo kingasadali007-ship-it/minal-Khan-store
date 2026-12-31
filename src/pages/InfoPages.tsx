@@ -20,14 +20,15 @@ const PageHero: React.FC<{ eyebrow: string; title: string; subtitle?: string }> 
   title,
   subtitle,
 }) => (
-  <div className="bg-[#0A0A0A] text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-16">
+  <div className="bg-[#FFF5F8] text-[#1F1F1F] border-b border-[#FCE4EC] py-14 sm:py-16">
     <div className="max-w-3xl mx-auto px-4 text-center space-y-2.5">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+      <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[#D94A77]">
         {eyebrow}
       </p>
-      <h1 className="font-display text-3xl sm:text-5xl font-bold">{title}</h1>
+      <h1 className="font-display text-3xl sm:text-5xl font-bold text-[#1F1F1F]">{title}</h1>
+      <div className="mk-gold-rule w-20 mx-auto" />
       {subtitle && (
-        <p className="text-xs sm:text-sm text-[#faf7f2]/75 leading-relaxed">{subtitle}</p>
+        <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed">{subtitle}</p>
       )}
     </div>
   </div>
@@ -38,23 +39,23 @@ export const AboutUsPage: React.FC = () => {
   const policies = storeSettings.policies;
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
+    <div className="bg-white min-h-screen">
       <PageHero
         eyebrow="Our Atelier"
         title="About MINAL KHAN"
         subtitle="Curated luxury gifting, keepsake presentation, and nationwide delivery across Pakistan."
       />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-8">
-        <div className="bg-white rounded-2xl border border-[#e6dcc8] p-8 sm:p-10 space-y-6 text-sm text-stone-700 leading-relaxed shadow-xs">
+        <div className="bg-white rounded-2xl border border-[#FCE4EC] p-8 sm:p-10 space-y-6 text-sm text-stone-700 leading-relaxed shadow-xs">
           <div className="flex justify-center pb-2">
             <BrandLogo variant="dark" size="lg" showWordmark showTagline />
           </div>
           <div className="space-y-3">
-            <h2 className="font-display text-xl font-bold text-[#0A0A0A]">Our Story</h2>
+            <h2 className="font-display text-xl font-bold text-[#1F1F1F]">Our Story</h2>
             <p className="whitespace-pre-line">{policies?.aboutStory}</p>
           </div>
-          <div className="space-y-3 pt-4 border-t border-[#f2ece0]">
-            <h2 className="font-display text-xl font-bold text-[#0A0A0A]">Our Mission</h2>
+          <div className="space-y-3 pt-4 border-t border-[#FFF0F5]">
+            <h2 className="font-display text-xl font-bold text-[#1F1F1F]">Our Mission</h2>
             <p className="whitespace-pre-line">{policies?.aboutMission}</p>
           </div>
         </div>
@@ -131,7 +132,7 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
+    <div className="bg-[#FFF5F8] min-h-screen">
       <PageHero
         eyebrow="Customer Concierge"
         title="Speak With Our Concierge"
@@ -140,37 +141,37 @@ export const ContactPage: React.FC = () => {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
         <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-          <div className="md:col-span-5 bg-[#0A0A0A] text-[#faf7f2] rounded-2xl border border-[#D89682]/30 p-7 space-y-6">
+          <div className="md:col-span-5 bg-gradient-to-br from-[#FFF5F8] to-[#FCE4EC] text-[#1F1F1F] rounded-2xl border border-[#F5B8CC] p-7 space-y-6">
             <div className="space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D89682]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[#D94A77]">
                 Official Support Line
               </p>
-              <h2 className="font-display text-2xl font-bold">Direct WhatsApp Care</h2>
-              <p className="text-xs text-[#faf7f2]/70 leading-relaxed">
+              <h2 className="font-display text-2xl font-bold text-[#1F1F1F]">Direct WhatsApp Care</h2>
+              <p className="text-xs text-[#4A4A4A] leading-relaxed">
                 Message us directly on WhatsApp for fast, personal help with orders, custom boxes, and gift ideas.
               </p>
             </div>
 
-            <div className="space-y-3 text-xs text-[#faf7f2]/80">
+            <div className="space-y-3 text-xs text-[#4A4A4A]">
               <div className="flex items-start gap-2.5">
-                <MessageCircle className="w-4 h-4 text-[#D89682] shrink-0 mt-0.5" />
+                <MessageCircle className="w-4 h-4 text-[#D94A77] shrink-0 mt-0.5" />
                 <span>+{cleanPhone}</span>
               </div>
               <div className="flex items-start gap-2.5">
-                <Clock className="w-4 h-4 text-[#D89682] shrink-0 mt-0.5" />
+                <Clock className="w-4 h-4 text-[#D94A77] shrink-0 mt-0.5" />
                 <span>Daily support · Fast dispatch confirmation</span>
               </div>
               {storeSettings.address && (
                 <div className="flex items-start gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#D89682] shrink-0 mt-0.5" />
+                  <MapPin className="w-4 h-4 text-[#D94A77] shrink-0 mt-0.5" />
                   <span>{storeSettings.address}</span>
                 </div>
               )}
             </div>
           </div>
 
-          <div className="md:col-span-7 bg-white rounded-2xl border border-[#e6dcc8] p-7 space-y-5 shadow-xs">
-            <h3 className="font-display text-lg font-bold text-[#0A0A0A]">
+          <div className="md:col-span-7 bg-white rounded-2xl border border-[#FCE4EC] p-7 space-y-5 shadow-xs">
+            <h3 className="font-display text-lg font-bold text-[#1F1F1F]">
               Start a WhatsApp Message
             </h3>
             <div className="space-y-4 text-xs">
@@ -179,7 +180,7 @@ export const ContactPage: React.FC = () => {
                 <select
                   value={topic}
                   onChange={(e) => setTopic(e.target.value)}
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
                 >
                   <option>Product Enquiry</option>
                   <option>Custom Gift Box Request</option>
@@ -196,7 +197,7 @@ export const ContactPage: React.FC = () => {
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   placeholder="Share your gift idea, occasion date, or MK order reference..."
-                  className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                  className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
                 />
               </div>
 
@@ -216,13 +217,13 @@ export const ContactPage: React.FC = () => {
 
         <form
           onSubmit={handleSubmitInquiry}
-          className="bg-white rounded-2xl border border-[#e6dcc8] p-7 space-y-4 shadow-xs text-xs"
+          className="bg-white rounded-2xl border border-[#FCE4EC] p-7 space-y-4 shadow-xs text-xs"
         >
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#9E5B49]">
+            <p className="text-[10px] font-bold uppercase tracking-[0.22em] text-[#D94A77]">
               Direct Message
             </p>
-            <h3 className="font-display text-lg font-bold text-[#0A0A0A]">
+            <h3 className="font-display text-lg font-bold text-[#1F1F1F]">
               Leave a Message for Our Team
             </h3>
           </div>
@@ -250,7 +251,7 @@ export const ContactPage: React.FC = () => {
                 value={senderName}
                 onChange={(e) => setSenderName(e.target.value)}
                 placeholder="Your name"
-                className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
               />
             </div>
             <div>
@@ -262,7 +263,7 @@ export const ContactPage: React.FC = () => {
                 value={senderEmail}
                 onChange={(e) => setSenderEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
               />
             </div>
             <div>
@@ -273,7 +274,7 @@ export const ContactPage: React.FC = () => {
                 value={senderPhone}
                 onChange={(e) => setSenderPhone(e.target.value)}
                 placeholder="03XX-XXXXXXX"
-                className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
               />
             </div>
             <div>
@@ -284,7 +285,7 @@ export const ContactPage: React.FC = () => {
                 maxLength={120}
                 value={inquirySubject}
                 onChange={(e) => setInquirySubject(e.target.value)}
-                className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+                className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
               />
             </div>
           </div>
@@ -298,14 +299,14 @@ export const ContactPage: React.FC = () => {
               value={inquiryMessage}
               onChange={(e) => setInquiryMessage(e.target.value)}
               placeholder="Write your question, custom gift request, or advertising enquiry..."
-              className="w-full px-3 py-2.5 rounded-lg bg-[#faf7f2] border border-[#e6dcc8] outline-none focus:border-[#D89682]"
+              className="w-full px-3 py-2.5 rounded-lg bg-[#FFF5F8] border border-[#FCE4EC] outline-none focus:border-[#E85D88]"
             />
           </div>
 
           <button
             type="submit"
             disabled={sending}
-            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#0A0A0A] text-[#F5C7B8] border border-[#D89682]/40 text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#1a1a1a] transition-colors cursor-pointer disabled:opacity-60"
+            className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-[#E85D88] text-white border border-[#E85D88] text-xs font-bold uppercase tracking-[0.16em] hover:bg-[#D94A77] transition-colors cursor-pointer disabled:opacity-60"
           >
             {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             <span>{sending ? 'Sending...' : 'Send Message'}</span>
@@ -319,12 +320,12 @@ export const ContactPage: React.FC = () => {
 export const PrivacyPolicyPage: React.FC = () => {
   const { storeSettings } = useStore();
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
+    <div className="bg-[#FFF5F8] min-h-screen">
       <PageHero eyebrow="Policies" title="Privacy Policy" />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12">
-        <div className="bg-white rounded-2xl border border-[#e6dcc8] p-8 sm:p-10 space-y-5 text-sm text-stone-700 leading-relaxed whitespace-pre-line shadow-xs">
-          <div className="flex items-center gap-2 text-[#9E5B49] text-xs font-bold uppercase tracking-wider">
-            <ShieldCheck className="w-4 h-4 text-[#D89682]" />
+        <div className="bg-white rounded-2xl border border-[#FCE4EC] p-8 sm:p-10 space-y-5 text-sm text-stone-700 leading-relaxed whitespace-pre-line shadow-xs">
+          <div className="flex items-center gap-2 text-[#D94A77] text-xs font-bold uppercase tracking-wider">
+            <ShieldCheck className="w-4 h-4 text-[#E85D88]" />
             <span>Your Privacy Matters</span>
           </div>
           <p>{storeSettings.policies?.privacyPolicy}</p>
@@ -337,23 +338,23 @@ export const PrivacyPolicyPage: React.FC = () => {
 export const TermsDeliveryPage: React.FC = () => {
   const { storeSettings } = useStore();
   return (
-    <div className="bg-[#faf7f2] min-h-screen">
+    <div className="bg-[#FFF5F8] min-h-screen">
       <PageHero eyebrow="Policies" title="Terms & Delivery" />
       <div className="max-w-4xl mx-auto px-4 sm:px-6 py-12 space-y-6">
-        <div className="bg-white rounded-2xl border border-[#e6dcc8] p-8 sm:p-10 space-y-6 text-sm text-stone-700 leading-relaxed shadow-xs">
+        <div className="bg-white rounded-2xl border border-[#FCE4EC] p-8 sm:p-10 space-y-6 text-sm text-stone-700 leading-relaxed shadow-xs">
           <div className="space-y-2">
-            <h2 className="font-display text-lg font-bold text-[#0A0A0A] flex items-center gap-2">
-              <Gift className="w-4 h-4 text-[#D89682]" />
+            <h2 className="font-display text-lg font-bold text-[#1F1F1F] flex items-center gap-2">
+              <Gift className="w-4 h-4 text-[#E85D88]" />
               Terms of Service
             </h2>
             <p className="whitespace-pre-line">{storeSettings.policies?.termsPolicy}</p>
           </div>
-          <div className="space-y-2 pt-5 border-t border-[#f2ece0]">
-            <h2 className="font-display text-lg font-bold text-[#0A0A0A]">Shipping & Delivery</h2>
+          <div className="space-y-2 pt-5 border-t border-[#FFF0F5]">
+            <h2 className="font-display text-lg font-bold text-[#1F1F1F]">Shipping & Delivery</h2>
             <p className="whitespace-pre-line">{storeSettings.policies?.shippingPolicy}</p>
           </div>
-          <div className="space-y-2 pt-5 border-t border-[#f2ece0]">
-            <h2 className="font-display text-lg font-bold text-[#0A0A0A]">Returns & Replacements</h2>
+          <div className="space-y-2 pt-5 border-t border-[#FFF0F5]">
+            <h2 className="font-display text-lg font-bold text-[#1F1F1F]">Returns & Replacements</h2>
             <p className="whitespace-pre-line">{storeSettings.policies?.returnPolicy}</p>
           </div>
         </div>

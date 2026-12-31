@@ -62,24 +62,24 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
         'A display error prevented this view from loading. Your store data is safe — please try again or return to the storefront.';
 
       return (
-        <div className="min-h-screen w-full bg-[#0A0A0A] text-[#faf7f2] flex items-center justify-center p-6">
-          <div className="max-w-md w-full rounded-2xl border border-[#D89682]/35 bg-[#111111] p-7 sm:p-8 text-center space-y-5 shadow-2xl">
-            <div className="w-12 h-12 mx-auto rounded-full border border-[#D89682]/40 bg-[#D89682]/10 flex items-center justify-center text-[#F5C7B8]">
+        <div className="min-h-screen w-full bg-[#FFF5F8] text-[#1F1F1F] flex items-center justify-center p-6">
+          <div className="max-w-md w-full rounded-2xl border border-[#FCE4EC] bg-white p-7 sm:p-8 text-center space-y-5 shadow-xl shadow-[#E85D88]/10">
+            <div className="w-12 h-12 mx-auto rounded-full border border-[#F5B8CC] bg-[#FCE4EC] flex items-center justify-center text-[#D94A77]">
               <AlertTriangle className="w-6 h-6" />
             </div>
 
             <div className="space-y-2">
-              <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#D89682]">
+              <p className="text-[10px] font-bold uppercase tracking-[0.26em] text-[#D94A77]">
                 MINAL KHAN
               </p>
-              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#faf7f2]">
+              <h2 className="font-display text-xl sm:text-2xl font-bold text-[#1F1F1F]">
                 {title}
               </h2>
-              <p className="text-xs text-[#faf7f2]/70 leading-relaxed">{description}</p>
+              <p className="text-xs text-[#4A4A4A] leading-relaxed">{description}</p>
             </div>
 
             {this.state.errorMessage && (
-              <div className="rounded-xl bg-[#0A0A0A] border border-white/10 px-3.5 py-2.5 text-[11px] text-[#F5C7B8]/90 text-left break-words">
+              <div className="rounded-xl bg-[#FFF5F8] border border-[#FCE4EC] px-3.5 py-2.5 text-[11px] text-[#D94A77] text-left break-words">
                 {this.state.errorMessage}
               </div>
             )}
@@ -88,7 +88,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-[#9E5B49] via-[#D89682] to-[#F5C7B8] text-[#0A0A0A] text-xs font-bold uppercase tracking-wider cursor-pointer hover:opacity-95 transition-opacity"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#E85D88] hover:bg-[#D94A77] text-white text-xs font-bold uppercase tracking-wider cursor-pointer transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Try Again</span>
@@ -96,7 +96,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.handleHardReload}
-                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#D89682]/40 text-[#F5C7B8] text-xs font-semibold uppercase tracking-wider cursor-pointer hover:bg-[#D89682]/10 transition-colors"
+                className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-[#FCE4EC] hover:border-[#E85D88] text-[#1F1F1F] hover:text-[#D94A77] text-xs font-semibold uppercase tracking-wider cursor-pointer hover:bg-[#FFF5F8] transition-colors"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Reload Page</span>
@@ -107,7 +107,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
               <button
                 type="button"
                 onClick={this.props.onReturnHome}
-                className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-stone-400 hover:text-[#F5C7B8] transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#4A4A4A] hover:text-[#D94A77] transition-colors cursor-pointer"
               >
                 <Home className="w-3.5 h-3.5" />
                 <span>Return to Storefront</span>

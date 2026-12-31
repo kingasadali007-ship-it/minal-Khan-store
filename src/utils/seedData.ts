@@ -364,11 +364,10 @@ export const INITIAL_ANNOUNCEMENTS = [
 ];
 
 export const INITIAL_TRUST_ITEMS = [
-  { id: 'trust_1', title: 'Curated Luxury Quality', subtitle: 'Hand-inspected gifts and keepsake boxes', icon: 'Sparkles', isActive: true },
-  { id: 'trust_2', title: 'Verified Advance Payments', subtitle: 'Bank transfer & supported online gateways', icon: 'ShieldCheck', isActive: true },
-  { id: 'trust_3', title: 'Bespoke Gift Presentation', subtitle: 'Satin ribbons & complimentary note cards', icon: 'Gift', isActive: true },
-  { id: 'trust_4', title: 'Nationwide Pakistan Delivery', subtitle: 'Protective courier transit to 100+ cities', icon: 'Truck', isActive: true },
-  { id: 'trust_5', title: 'WhatsApp-Only Concierge', subtitle: 'Direct support & order status tracking', icon: 'Phone', isActive: true },
+  { id: 'trust_1', title: '100% Original Products', subtitle: 'Hand-inspected authentic luxury items', icon: 'ShieldCheck', isActive: true },
+  { id: 'trust_2', title: 'Luxury Gift Wrapping', subtitle: 'Satin ribbons & complimentary note cards', icon: 'Gift', isActive: true },
+  { id: 'trust_3', title: 'Cash on Delivery Across Pakistan', subtitle: 'COD & online transfer to 100+ cities', icon: 'Truck', isActive: true },
+  { id: 'trust_4', title: '24/7 WhatsApp Support', subtitle: 'Direct concierge & order tracking', icon: 'Phone', isActive: true },
 ];
 
 export const INITIAL_HERO_BANNERS = [
@@ -414,7 +413,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
   { id: 'hero', name: 'Hero Banner Slideshow', isEnabled: true, order: 1 },
   { id: 'trust', name: 'Trust & Service Highlights', isEnabled: true, order: 2, backgroundColor: '#0A0A0A', textColor: 'light' },
   { id: 'categories', name: 'Shop by Category', isEnabled: true, order: 3, badge: 'ALL DEPARTMENTS', title: 'Shop by Category', subtitle: 'Explore dynamic store departments curated by MINAL KHAN', textColor: 'light' },
-  { id: 'featured', name: 'Featured Products', isEnabled: true, order: 4, badge: 'SIGNATURE PICKS', title: 'Featured Products', subtitle: 'Handpicked selections representing the finest quality in our catalog', textColor: 'light' },
+  { id: 'featured', name: 'Featured Products', isEnabled: true, order: 4, badge: 'SIGNATURE PICKS', title: 'Featured Gift Selections', subtitle: 'Handpicked selections representing the finest quality in our catalog', textColor: 'light' },
   { id: 'promo_dual', name: 'Dual Editorial Promo Banners', isEnabled: true, order: 5, badge: 'FEATURED CAMPAIGNS', title: 'Curated Highlights', textColor: 'light' },
   { id: 'new_arrivals', name: 'New Arrivals', isEnabled: true, order: 6, badge: 'JUST LANDED', title: 'New Arrivals', subtitle: 'Fresh additions crafted to elevate every moment', textColor: 'light' },
   { id: 'promo_banner', name: 'Primary Promotional Banner', isEnabled: true, order: 7, badge: 'SPECIAL OFFER', title: 'Seasonal Privileges', subtitle: 'Complimentary finishing and nationwide delivery perks', backgroundColor: '#0A0A0A', textColor: 'light' },
@@ -426,12 +425,11 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
   { id: 'recently_added', name: 'Recently Added', isEnabled: true, order: 13, badge: 'LATEST CATALOG', title: 'Recently Added', subtitle: 'The latest items added directly from our inventory', textColor: 'light' },
   { id: 'seasonal_collections', name: 'Seasonal Collections', isEnabled: true, order: 14, badge: 'OCCASIONS & SEASONS', title: 'Seasonal Collections', subtitle: 'Tailored edits for celebrations, milestones, and seasonal moments', textColor: 'light' },
   { id: 'brand_intro', name: 'MINAL KHAN Brand Introduction', isEnabled: true, order: 15, badge: 'THE HOUSE OF MINAL KHAN', title: 'Crafted in Black & Gold', subtitle: 'A modern luxury online store delivering quality products, refined presentation, and personal WhatsApp concierge across Pakistan.', textColor: 'light' },
-  { id: 'why_us', name: 'The MINAL KHAN Standard', isEnabled: true, order: 16, badge: 'OUR PROMISE', title: 'The MINAL KHAN Standard', subtitle: 'Refined packaging, verified payments, and personal WhatsApp care', backgroundColor: '#0A0A0A', textColor: 'light' },
-  { id: 'sponsored', name: 'Sponsored Advertisement Band', isEnabled: true, order: 17, textColor: 'light' },
-  { id: 'reviews', name: 'Customer Reviews', isEnabled: true, order: 18, badge: 'VERIFIED FEEDBACK', title: 'Words of Appreciation', subtitle: 'Reflections from customers across Pakistan', textColor: 'light' },
-  { id: 'blogs', name: 'The Journal (Blogs)', isEnabled: true, order: 19, badge: 'EDITORIAL', title: 'The MINAL KHAN Journal', subtitle: 'Guides, inspiration, and style notes', textColor: 'light' },
-  { id: 'newsletter', name: 'Newsletter Subscription', isEnabled: true, order: 20, badge: 'PRIVATE LIST', title: 'Join the MINAL KHAN Circle', subtitle: 'Receive early access to new arrivals, seasonal edits, and exclusive offers.', textColor: 'light' },
-  { id: 'concierge', name: 'WhatsApp Support & Order Enquiry', isEnabled: true, order: 21, badge: 'WHATSAPP CONCIERGE', title: 'Order Enquiries & Personal Assistance', subtitle: 'All customer support and order status updates are handled exclusively through our official WhatsApp line.', backgroundColor: '#0A0A0A', textColor: 'light' },
+  { id: 'why_us', name: 'Why Shop With MINAL KHAN', isEnabled: true, order: 16, badge: 'OUR PROMISE', title: 'Why Shop With MINAL KHAN', subtitle: '100% original products, luxury gift wrapping, COD nationwide, and 24/7 WhatsApp care', backgroundColor: '#0A0A0A', textColor: 'light' },
+  { id: 'reviews', name: 'Customer Reviews', isEnabled: true, order: 17, badge: 'VERIFIED FEEDBACK', title: 'Words of Appreciation', subtitle: 'Reflections from customers across Pakistan', textColor: 'light' },
+  { id: 'blogs', name: 'The Journal (Blogs)', isEnabled: true, order: 18, badge: 'EDITORIAL', title: 'The MINAL KHAN Journal', subtitle: 'Guides, inspiration, and style notes', textColor: 'light' },
+  { id: 'newsletter', name: 'Newsletter Subscription', isEnabled: true, order: 19, badge: 'PRIVATE LIST', title: 'Join the MINAL KHAN Circle', subtitle: 'Receive early access to new arrivals, seasonal edits, and exclusive offers.', textColor: 'light' },
+  { id: 'concierge', name: 'WhatsApp Support & Order Enquiry', isEnabled: true, order: 20, badge: 'WHATSAPP CONCIERGE', title: 'Order Enquiries & Personal Assistance', subtitle: 'All customer support and order status updates are handled exclusively through our official WhatsApp line.', backgroundColor: '#0A0A0A', textColor: 'light' },
 ];
 
 export function mergeHomepageSections(saved?: HomepageSectionConfig[]): HomepageSectionConfig[] {
@@ -439,7 +437,7 @@ export function mergeHomepageSections(saved?: HomepageSectionConfig[]): Homepage
     return [...DEFAULT_HOMEPAGE_SECTIONS].sort((a, b) => a.order - b.order);
   }
   const filteredSaved = saved
-    .filter((s) => s && s.id && s.id !== 'track_order')
+    .filter((s) => s && s.id && s.id !== 'track_order' && s.id !== 'sponsored')
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   const savedMap = new Map(filteredSaved.map((s) => [s.id, s]));
 

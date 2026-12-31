@@ -60,7 +60,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
   return (
     <section
       id="hero-banner-slider"
-      className="relative w-full overflow-hidden bg-[#0A0A0A] min-h-[540px] sm:min-h-[620px] lg:min-h-[700px] flex items-center select-none border-b border-[#D89682]/20"
+      className="relative w-full overflow-hidden bg-[#FFF5F8] min-h-[540px] sm:min-h-[620px] lg:min-h-[700px] flex items-center select-none border-b border-[#FCE4EC]"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
       aria-label="Featured luxury campaign slideshow"
@@ -92,22 +92,22 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
             src={activeBanner.imageUrl || '/images/hero-luxury-atelier.jpg'}
             alt={activeBanner.title}
             priority
-            shimmerVariant="dark"
-            containerClassName="relative w-full h-full bg-[#0A0A0A]"
+            shimmerVariant="light"
+            containerClassName="relative w-full h-full bg-[#FFF5F8]"
             className={`w-full h-full object-cover object-center transform-gpu ${
               animationsEnabled && transitionStyle === 'kenburns' ? 'animate-kenburns' : ''
             }`}
           />
-          {/* Deep Luxury Obsidian Scrim for crisp WCAG contrast */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#0A0A0A]/96 via-[#0A0A0A]/72 to-[#0A0A0A]/18 pointer-events-none" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A] via-transparent to-[#0A0A0A]/45 pointer-events-none" />
+          {/* Luminous White & Soft Blush Scrim for Luxury Daylight Aesthetic */}
+          <div className="absolute inset-0 bg-gradient-to-r from-white/92 via-[#FFF5F8]/72 to-[#FFF5F8]/14 pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-white via-transparent to-[#FFF5F8]/30 pointer-events-none" />
         </motion.div>
       </AnimatePresence>
 
-      {/* Subtle Architectural Gold Hairline Frame (Desktop) */}
+      {/* Subtle Architectural Rose-Pink Hairline Frame (Desktop) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none hidden lg:block absolute inset-6 border border-[#D89682]/15"
+        className="pointer-events-none hidden lg:block absolute inset-6 border border-[#E85D88]/20 rounded-2xl"
       />
 
       {/* Official Inline SVG MinalKhanLogo Glass Pill on Every Hero Banner */}
@@ -125,30 +125,32 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
             animate={{ opacity: 1, y: 0 }}
             exit={animationsEnabled ? { opacity: 0, y: -8 } : undefined}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            className="max-w-2xl space-y-6 will-change-[transform,opacity]"
+            className="max-w-2xl space-y-5 sm:space-y-6 bg-white/88 backdrop-blur-md border border-[#FCE4EC] rounded-3xl p-6 sm:p-9 lg:p-10 shadow-[0_20px_50px_-24px_rgba(217,74,119,0.24)] will-change-[transform,opacity]"
           >
             {activeBanner.badge && (
-              <div className="flex items-center gap-3 text-[#D89682] text-[11px] font-semibold uppercase tracking-[0.28em]">
-                <span className="w-10 h-px bg-[#D89682] animate-gold-line" />
+              <div className="flex items-center gap-3 text-[#D94A77] text-[11px] font-semibold uppercase tracking-[0.26em]">
+                <span className="w-10 h-px bg-[#E85D88] animate-gold-line" />
                 <span>{activeBanner.badge}</span>
               </div>
             )}
 
-            <h1 className="font-display text-3xl sm:text-5xl lg:text-[62px] font-semibold tracking-[0.01em] text-[#faf7f2] leading-[1.08] drop-shadow-[0_6px_22px_rgba(0,0,0,0.65)]">
+            <h1 className="font-display text-3xl sm:text-5xl lg:text-[56px] font-semibold tracking-[0.01em] text-[#1F1F1F] leading-[1.09]">
               {activeBanner.title}
             </h1>
 
-            <p className="text-sm sm:text-base lg:text-lg text-[#e8dfd0]/80 font-light leading-relaxed max-w-xl">
+            <p className="text-sm sm:text-base lg:text-lg text-[#4A4A4A] font-normal leading-relaxed max-w-xl">
               {activeBanner.subtitle}
             </p>
 
-            <div className="pt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-4">
+            <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 sm:gap-4">
               <button
                 type="button"
                 onClick={() => handleCtaClick(activeBanner.ctaLink)}
                 className={`${
-                  anim?.goldShimmer !== false ? 'btn-gold-shimmer' : 'bg-[#D89682] text-[#0A0A0A]'
-                } px-9 py-3.5 text-[12px] font-bold tracking-[0.2em] uppercase inline-flex items-center justify-center gap-2.5 shadow-2xl transform-gpu transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap touch-manipulation`}
+                  anim?.goldShimmer !== false
+                    ? 'btn-gold-shimmer'
+                    : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
+                } rounded-full px-8 sm:px-9 py-3.5 text-[12px] font-bold tracking-[0.18em] uppercase inline-flex items-center justify-center gap-2.5 shadow-lg shadow-[#E85D88]/25 transform-gpu transition-transform duration-150 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer whitespace-nowrap touch-manipulation`}
               >
                 <span>{activeBanner.ctaText || 'Explore Collection'}</span>
                 <ArrowRight className="w-4 h-4" />
@@ -157,7 +159,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => onNavigate('box-builder')}
-                className="px-8 py-3.5 bg-transparent hover:bg-[#faf7f2]/10 text-[#faf7f2] font-semibold text-[12px] tracking-[0.18em] uppercase border border-[#faf7f2]/35 hover:border-[#D89682] transform-gpu transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap touch-manipulation"
+                className="rounded-full px-8 py-3.5 bg-white hover:bg-[#FCE4EC] text-[#1F1F1F] font-semibold text-[12px] tracking-[0.16em] uppercase border border-[#E85D88]/45 hover:border-[#D94A77] transform-gpu transition-[background-color,border-color,transform] duration-150 active:scale-[0.98] inline-flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap touch-manipulation"
               >
                 <span>Build Your Box</span>
               </button>
@@ -172,7 +174,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={prevSlide}
-            className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
+            className="hidden md:flex absolute left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/90 hover:bg-[#E85D88] text-[#1F1F1F] hover:text-white border border-[#FCE4EC] shadow-md items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
             aria-label="Previous slide"
           >
             <ChevronLeft className="w-5 h-5" />
@@ -180,14 +182,14 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
           <button
             type="button"
             onClick={nextSlide}
-            className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-[#0A0A0A]/55 hover:bg-[#D89682] text-[#faf7f2] hover:text-[#0A0A0A] border border-[#D89682]/30 items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
+            className="hidden md:flex absolute right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 rounded-full bg-white/90 hover:bg-[#E85D88] text-[#1F1F1F] hover:text-white border border-[#FCE4EC] shadow-md items-center justify-center backdrop-blur-xs transform-gpu transition-[background-color,color,transform] duration-150 active:scale-95 cursor-pointer touch-manipulation"
             aria-label="Next slide"
           >
             <ChevronRight className="w-5 h-5" />
           </button>
 
           <div className="absolute bottom-7 left-4 sm:left-8 right-4 sm:right-8 max-w-7xl mx-auto z-20 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
+            <div className="flex items-center gap-2.5 bg-white/85 backdrop-blur-sm border border-[#FCE4EC] rounded-full px-3.5 py-2 shadow-sm">
               {activeBanners.map((b, idx) => {
                 const isActive = idx === currentIndex;
                 return (
@@ -199,14 +201,14 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
                       setCurrentIndex(idx);
                     }}
                     aria-label={`Go to slide ${idx + 1}`}
-                    className={`relative h-[2px] overflow-hidden transition-all duration-300 cursor-pointer ${
-                      isActive ? 'w-14 bg-white/25' : 'w-6 bg-white/25 hover:bg-white/55'
+                    className={`relative h-[3px] rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                      isActive ? 'w-12 bg-[#E85D88]/25' : 'w-5 bg-[#E85D88]/25 hover:bg-[#E85D88]/55'
                     }`}
                   >
                     {isActive && (
                       <span
                         key={`${b.id}-${isPaused ? 'p' : 'r'}-${currentIndex}`}
-                        className={`block h-full w-full bg-[#D89682] ${
+                        className={`block h-full w-full bg-[#E85D88] ${
                           autoSlideEnabled && !isPaused ? 'animate-mk-progress' : ''
                         }`}
                         style={
@@ -219,7 +221,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
                   </button>
                 );
               })}
-              <span className="ml-2 text-[11px] font-medium tracking-[0.22em] text-[#e8dfd0]/70 tabular-nums">
+              <span className="ml-1 text-[11px] font-semibold tracking-[0.18em] text-[#4A4A4A] tabular-nums">
                 0{currentIndex + 1} / 0{activeBanners.length}
               </span>
             </div>
@@ -228,7 +230,7 @@ export const HeroSlider: React.FC<HeroSliderProps> = ({ onNavigate }) => {
               <button
                 type="button"
                 onClick={() => setIsPaused((p) => !p)}
-                className="p-2 rounded-full bg-[#0A0A0A]/60 border border-[#D89682]/30 text-[#faf7f2]/80 hover:text-[#D89682] transition-colors cursor-pointer"
+                className="p-2.5 rounded-full bg-white/90 border border-[#FCE4EC] text-[#4A4A4A] hover:text-[#D94A77] hover:border-[#E85D88] shadow-sm transition-colors cursor-pointer"
                 aria-label={isPaused ? 'Resume slideshow' : 'Pause slideshow'}
               >
                 {isPaused ? <Play className="w-3.5 h-3.5" /> : <Pause className="w-3.5 h-3.5" />}

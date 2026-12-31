@@ -65,22 +65,22 @@ export const PageTransition: React.FC<PageTransitionProps> = ({
   );
 };
 
-export const ProductSkeletonCard: React.FC<{ variant?: 'dark' | 'light' }> = ({ variant = 'dark' }) => {
+export const ProductSkeletonCard: React.FC<{ variant?: 'dark' | 'light' }> = ({ variant = 'light' }) => {
   const isDark = variant === 'dark';
   const shimmer = isDark ? 'mk-skeleton-dark' : 'mk-skeleton';
   return (
     <div
-      className={`border overflow-hidden flex flex-col ${
-        isDark ? 'bg-[#121010] border-[#D89682]/15' : 'bg-white border-[#e6dcc8]'
+      className={`border rounded-2xl overflow-hidden flex flex-col ${
+        isDark ? 'bg-[#121010] border-[#D89682]/15' : 'bg-white border-[#FCE4EC]'
       }`}
     >
       <div className={`aspect-[4/5] w-full ${shimmer}`} />
       <div className="p-4 sm:p-5 space-y-2.5">
-        <div className={`h-2.5 w-16 ${shimmer}`} />
-        <div className={`h-4 w-4/5 ${shimmer}`} />
-        <div className={`h-3.5 w-1/3 ${shimmer}`} />
+        <div className={`h-2.5 w-16 rounded ${shimmer}`} />
+        <div className={`h-4 w-4/5 rounded ${shimmer}`} />
+        <div className={`h-3.5 w-1/3 rounded ${shimmer}`} />
         <div className="pt-2">
-          <div className={`h-9 w-full ${shimmer}`} />
+          <div className={`h-9 w-full rounded-lg ${shimmer}`} />
         </div>
       </div>
     </div>
@@ -89,7 +89,7 @@ export const ProductSkeletonCard: React.FC<{ variant?: 'dark' | 'light' }> = ({ 
 
 export const ProductSkeletonGrid: React.FC<{ count?: number; variant?: 'dark' | 'light' }> = ({
   count = 4,
-  variant = 'dark',
+  variant = 'light',
 }) => (
   <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 sm:gap-6">
     {Array.from({ length: count }).map((_, idx) => (

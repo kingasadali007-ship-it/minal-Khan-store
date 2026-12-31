@@ -101,22 +101,22 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           initial={{ opacity: 1 }}
           exit={{ opacity: 0, scale: 1.02 }}
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          className="fixed inset-0 z-[220] flex flex-col items-center justify-center overflow-hidden bg-[#0A0A0A] select-none"
+          className="fixed inset-0 z-[220] flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-white via-[#FFF5F8] to-[#FCE4EC] select-none"
           role="dialog"
           aria-modal="true"
           aria-label="MINAL KHAN luxury opening intro"
         >
-          {/* Deep Glossy Spotlight Glow */}
+          {/* Soft Blush Spotlight Glow */}
           <div
             aria-hidden="true"
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'radial-gradient(circle at 50% 44%, rgba(216, 150, 130,0.22) 0%, rgba(180,140,40,0.08) 28%, rgba(7,6,5,0) 62%)',
+                'radial-gradient(circle at 50% 44%, rgba(232, 93, 136, 0.16) 0%, rgba(252, 228, 236, 0.45) 32%, rgba(255, 255, 255, 0) 64%)',
             }}
           />
 
-          {/* Subtle Golden Floating Dust Particles */}
+          {/* Subtle Rose-Pink Floating Sparkle Particles */}
           <div aria-hidden="true" className="absolute inset-0 overflow-hidden pointer-events-none">
             {GOLD_PARTICLES.map((p, idx) => (
               <span
@@ -136,30 +136,28 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
           {/* Center 3D Stage */}
           <div className="mk-intro-stage relative z-10 flex flex-col items-center gap-6 px-6">
-            {/* 3D Orbiting Gold Halo + Crowned M Crest */}
+            {/* 3D Orbiting Rose-Pink Halo + Existing Logo Crest */}
             <div className="relative flex items-center justify-center w-36 h-36 sm:w-44 sm:h-44">
-              {/* Thin Rotating Luxury Ring */}
               <div
                 aria-hidden="true"
-                className="mk-intro-ring-orbit absolute inset-0 rounded-full border border-[#D89682]/30"
+                className="mk-intro-ring-orbit absolute inset-0 rounded-full border border-[#E85D88]/35 bg-white/55 backdrop-blur-xs"
                 style={{
                   boxShadow:
-                    '0 0 40px rgba(216, 150, 130,0.16), inset 0 0 24px rgba(216, 150, 130,0.08)',
+                    '0 0 40px rgba(232, 93, 136, 0.18), inset 0 0 24px rgba(252, 228, 236, 0.5)',
                 }}
               >
-                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#fff3c9] shadow-[0_0_12px_#D89682]" />
+                <span className="absolute -top-1 left-1/2 -translate-x-1/2 w-2.5 h-2.5 rounded-full bg-[#E85D88] shadow-[0_0_12px_rgba(232,93,136,0.75)]" />
               </div>
 
-              {/* 3D Layered Metallic Crest */}
               <div
                 className={`${crestAnimClass} relative flex items-center justify-center`}
                 style={{
-                  filter: 'drop-shadow(0 18px 34px rgba(0,0,0,0.75))',
+                  filter: 'drop-shadow(0 12px 24px rgba(217, 74, 119, 0.2))',
                 }}
               >
                 <div className="scale-110 sm:scale-125">
                   <BrandLogo
-                    variant="light"
+                    variant="dark"
                     size="xl"
                     showWordmark={false}
                     enable3DOverride
@@ -169,7 +167,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
               </div>
             </div>
 
-            {/* 3D Metallic Gold MINAL KHAN Lettering */}
+            {/* 3D Rose-Pink MINAL KHAN Lettering */}
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
@@ -182,23 +180,23 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
                 </span>
                 <span className="mk-gold-3d-face mk-gold-shimmer-text">MINAL KHAN</span>
               </h2>
-              <p className="text-[10px] sm:text-xs uppercase tracking-[0.36em] text-[#e8dfd0]/70 font-medium">
+              <p className="text-[10px] sm:text-xs uppercase tracking-[0.36em] text-[#4A4A4A] font-medium">
                 Luxury Lifestyle & Bespoke Gifting
               </p>
             </motion.div>
 
             {/* Subtle Progress Hairline */}
-            <div className="w-44 sm:w-52 h-[1.5px] bg-white/10 overflow-hidden rounded-full mt-1">
+            <div className="w-44 sm:w-52 h-[2px] bg-[#FCE4EC] overflow-hidden rounded-full mt-1">
               <motion.div
                 initial={{ scaleX: 0 }}
                 animate={{ scaleX: 1 }}
                 transition={{ duration: configuredDurationSec, ease: 'easeInOut' }}
-                className="w-full h-full origin-left bg-gradient-to-r from-[#9E5B49] via-[#fff3c9] to-[#D89682]"
+                className="w-full h-full origin-left bg-gradient-to-r from-[#D94A77] via-[#F284A5] to-[#E85D88]"
               />
             </div>
 
             {storeLoading && !forcePreview && (
-              <p className="text-[10px] uppercase tracking-[0.28em] text-[#D89682]/75 animate-pulse">
+              <p className="text-[10px] uppercase tracking-[0.28em] text-[#D94A77] animate-pulse">
                 Loading collection...
               </p>
             )}
@@ -208,7 +206,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <button
             type="button"
             onClick={completeIntro}
-            className="absolute bottom-7 right-6 sm:bottom-8 sm:right-8 z-20 px-4 py-2 rounded-full border border-[#D89682]/40 bg-white/[0.04] hover:bg-[#D89682]/15 text-[#F5C7B8] text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] transition-colors cursor-pointer"
+            className="absolute bottom-7 right-6 sm:bottom-8 sm:right-8 z-20 px-4 py-2 rounded-full border border-[#E85D88]/40 bg-white/85 hover:bg-[#FCE4EC] text-[#D94A77] text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.22em] shadow-sm transition-colors cursor-pointer"
           >
             {forcePreview ? 'Close Preview' : 'Skip Intro'}
           </button>

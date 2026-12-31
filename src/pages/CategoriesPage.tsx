@@ -45,17 +45,16 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
   );
 
   return (
-    <div className="bg-[#0A0A0A] text-[#faf7f2] min-h-screen">
+    <div className="bg-white text-[#1F1F1F] min-h-screen">
       {/* Banner */}
-      <div className="relative bg-glossy-obsidian text-[#faf7f2] border-b border-[#D89682]/25 py-14 sm:py-18 overflow-hidden">
-        <BannerLogoMark sizeOverride="sm" />
+      <div className="relative bg-[#FFF5F8] text-[#1F1F1F] border-b border-[#FCE4EC] py-14 sm:py-18 overflow-hidden">
         <div className="relative z-10 max-w-3xl mx-auto px-4 text-center space-y-3">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D89682]">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[#D94A77]">
             All Store Departments
           </p>
-          <h1 className="font-display text-3xl sm:text-5xl font-semibold">Shop by Category</h1>
+          <h1 className="font-display text-3xl sm:text-5xl font-semibold text-[#1F1F1F]">Shop by Category</h1>
           <div className="mk-gold-rule w-20 mx-auto" />
-          <p className="text-xs sm:text-sm text-[#e8dfd0]/70 leading-relaxed font-light">
+          <p className="text-xs sm:text-sm text-[#4A4A4A] leading-relaxed font-light">
             Browse every curated department managed inside MINAL KHAN, complete with subcategories and live product counts.
           </p>
         </div>
@@ -65,11 +64,11 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
         {/* Featured Spotlight Strip */}
         {featuredCategories.length > 0 && (
           <section className="space-y-6">
-            <div className="pb-4 border-b border-[#D89682]/20">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D89682]">
+            <div className="pb-4 border-b border-[#FCE4EC]">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.26em] text-[#D94A77]">
                 Spotlight
               </p>
-              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#faf7f2] mt-1">
+              <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#1F1F1F] mt-1">
                 Featured Departments
               </h2>
             </div>
@@ -81,26 +80,26 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
                     key={`feat-${cat.id || cat.slug}`}
                     type="button"
                     onClick={() => onSelectCategory(cat.name)}
-                    className="group relative h-56 overflow-hidden border border-[#D89682]/40 hover:border-[#D89682] bg-[#141110] text-left transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer"
+                    className="group relative h-56 rounded-2xl overflow-hidden border border-[#FCE4EC] hover:border-[#E85D88] bg-[#FFF5F8] text-left transform-gpu transition-[border-color,transform] duration-150 active:scale-[0.985] touch-manipulation cursor-pointer shadow-xs hover:shadow-md"
                   >
                     <SmartImage
                       src={cat.imageUrl || '/images/hero-luxury-atelier.jpg'}
                       alt={cat.name}
                       priority={idx < 3}
-                      shimmerVariant="dark"
+                      shimmerVariant="light"
                       containerClassName="relative w-full h-full"
-                      className="w-full h-full object-cover opacity-70 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
+                      className="w-full h-full object-cover opacity-95 transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/95 via-[#0A0A0A]/45 to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/80 via-[#0A0A0A]/20 to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
-                    <span className="absolute top-3 right-3 z-20 px-2.5 py-0.5 bg-gradient-to-r from-[#9E5B49] to-[#D89682] text-[#0A0A0A] text-[9px] font-bold uppercase tracking-[0.16em] rounded-full">
+                    <span className="absolute top-3 right-3 z-20 px-2.5 py-0.5 bg-[#E85D88] text-white text-[9px] font-bold uppercase tracking-[0.16em] rounded-full">
                       Featured
                     </span>
                     <div className="absolute bottom-5 left-5 right-5 space-y-1">
-                      <h3 className="font-display text-xl font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">
+                      <h3 className="font-display text-xl font-semibold text-white group-hover:text-[#FCE4EC] transition-colors">
                         {cat.name}
                       </h3>
-                      <p className="text-[11px] text-[#e8dfd0]/70 tabular-nums">
+                      <p className="text-[11px] text-[#FCE4EC]/85 tabular-nums">
                         {count} {count === 1 ? 'Product' : 'Products'}
                       </p>
                     </div>
@@ -112,16 +111,16 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
         )}
 
         {/* Controls */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-white/10 text-xs">
-          <span className="inline-flex items-center gap-2 text-[#e8dfd0]/75 tabular-nums">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D89682]" />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[#FCE4EC] text-xs">
+          <span className="inline-flex items-center gap-2 text-[#4A4A4A] tabular-nums">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#D94A77]" />
             Showing {activeCategories.length}{' '}
             {activeCategories.length === 1 ? 'Category' : 'Categories'}
           </span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
-            className="px-3 py-2 bg-[#121010] border border-[#D89682]/30 text-xs text-[#faf7f2] outline-none focus:border-[#D89682] self-start sm:self-auto"
+            className="px-3 py-2 bg-[#FFF5F8] border border-[#FCE4EC] rounded-lg text-xs text-[#1F1F1F] outline-none focus:border-[#D94A77] self-start sm:self-auto"
           >
             <option value="order">Sort: Store Order</option>
             <option value="name">Sort: Name (A–Z)</option>
@@ -139,31 +138,31 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
                 enabled={animEnabled}
                 delay={Math.min(idx * 0.04, 0.25)}
               >
-                <div className="group h-full bg-[#121010] border border-[#D89682]/20 hover:border-[#D89682]/65 overflow-hidden text-left transition-all flex flex-col">
+                <div className="group h-full bg-white rounded-2xl border border-[#FCE4EC] hover:border-[#D94A77] overflow-hidden text-left transition-all flex flex-col shadow-xs hover:shadow-md">
                   <button
                     type="button"
                     onClick={() => onSelectCategory(cat.name)}
-                    className="relative aspect-[16/10] w-full bg-[#181512] overflow-hidden cursor-pointer text-left"
+                    className="relative aspect-[16/10] w-full bg-[#FFF0F5] overflow-hidden cursor-pointer text-left"
                   >
                     {cat.imageUrl ? (
                       <SmartImage
                         src={cat.imageUrl}
                         alt={cat.name}
-                        shimmerVariant="dark"
+                        shimmerVariant="light"
                         className="w-full h-full object-cover transform-gpu transition-transform duration-300 ease-out group-hover:scale-105"
                       />
                     ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[#D89682]">
+                      <div className="w-full h-full flex items-center justify-center text-[#D94A77]">
                         <Gift className="w-10 h-10" />
                       </div>
                     )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/90 via-transparent to-transparent pointer-events-none" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#0A0A0A]/75 via-transparent to-transparent pointer-events-none" />
                     <BannerLogoMark compact positionOverride="top-left" />
                     <div className="absolute bottom-3.5 left-4 right-4 flex items-end justify-between">
-                      <h2 className="font-display text-xl font-semibold text-[#faf7f2] group-hover:text-[#F5C7B8] transition-colors">
+                      <h2 className="font-display text-xl font-semibold text-white group-hover:text-[#FCE4EC] transition-colors">
                         {cat.name}
                       </h2>
-                      <span className="text-[11px] font-semibold text-[#D89682] tabular-nums">
+                      <span className="text-[11px] font-semibold text-[#FCE4EC] tabular-nums">
                         {count} {count === 1 ? 'Item' : 'Items'}
                       </span>
                     </div>
@@ -171,7 +170,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
 
                   <div className="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div className="space-y-3">
-                      <p className="text-xs text-[#e8dfd0]/65 leading-relaxed line-clamp-2 font-light">
+                      <p className="text-xs text-[#4A4A4A] leading-relaxed line-clamp-2 font-light">
                         {cat.description || 'Thoughtfully curated selections from MINAL KHAN.'}
                       </p>
                       {cat.subcategories && cat.subcategories.length > 0 && (
@@ -181,7 +180,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
                               key={sub}
                               type="button"
                               onClick={() => onSelectCategory(cat.name, sub)}
-                              className="px-2 py-0.5 border border-white/15 hover:border-[#D89682]/60 text-[10px] text-[#e8dfd0]/75 hover:text-[#F5C7B8] transition-colors cursor-pointer"
+                              className="px-2 py-0.5 rounded bg-[#FFF5F8] border border-[#FCE4EC] hover:border-[#D94A77] text-[10px] text-[#4A4A4A] hover:text-[#D94A77] transition-colors cursor-pointer"
                             >
                               {sub}
                             </button>
@@ -193,7 +192,7 @@ export const CategoriesPage: React.FC<CategoriesPageProps> = ({ onSelectCategory
                     <button
                       type="button"
                       onClick={() => onSelectCategory(cat.name)}
-                      className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#F5C7B8] hover:text-[#faf7f2] transition-colors cursor-pointer self-start"
+                      className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-[#D94A77] hover:text-[#1F1F1F] transition-colors cursor-pointer self-start"
                     >
                       <span>Explore Department</span>
                       <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />

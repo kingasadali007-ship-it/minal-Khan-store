@@ -69,13 +69,13 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const getIcon = (type: ToastType) => {
     switch (type) {
       case 'success':
-        return <CheckCircle2 className="w-4 h-4 text-[#D89682] shrink-0" />;
+        return <CheckCircle2 className="w-4 h-4 text-[#E85D88] shrink-0" />;
       case 'error':
-        return <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0" />;
+        return <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0" />;
       case 'warning':
-        return <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />;
+        return <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />;
       default:
-        return <Info className="w-4 h-4 text-[#D89682] shrink-0" />;
+        return <Info className="w-4 h-4 text-[#D94A77] shrink-0" />;
     }
   };
 
@@ -96,12 +96,12 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 12, scale: 0.96 }}
               transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
-              className={`pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-xl bg-[#0A0A0A] text-[#faf7f2] border shadow-2xl ${
+              className={`pointer-events-auto flex items-start gap-3 px-4 py-3.5 rounded-xl bg-white text-[#1F1F1F] border shadow-xl shadow-[#E85D88]/10 ${
                 toast.type === 'error'
-                  ? 'border-rose-500/40'
+                  ? 'border-rose-300'
                   : toast.type === 'warning'
-                  ? 'border-amber-500/40'
-                  : 'border-[#D89682]/40'
+                  ? 'border-amber-300'
+                  : 'border-[#F5B8CC]'
               }`}
             >
               <div className="pt-0.5">{getIcon(toast.type)}</div>
@@ -111,7 +111,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <button
                 type="button"
                 onClick={() => dismissToast(toast.id)}
-                className="text-stone-400 hover:text-[#D89682] transition-colors cursor-pointer"
+                className="text-stone-400 hover:text-[#D94A77] transition-colors cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-3.5 h-3.5" />
@@ -137,33 +137,33 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               exit={{ opacity: 0, scale: 0.95, y: 10 }}
               transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
               onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-md rounded-2xl bg-[#141210] border border-[#D89682]/30 p-6 shadow-2xl text-[#faf7f2] space-y-5"
+              className="w-full max-w-md rounded-2xl bg-white border border-[#FCE4EC] p-6 shadow-2xl text-[#1F1F1F] space-y-5"
             >
               <div className="flex items-start gap-3">
                 <div
                   className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
                     confirmState.options.danger
-                      ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                      : 'bg-[#D89682]/15 text-[#D89682] border border-[#D89682]/30'
+                      ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                      : 'bg-[#FCE4EC] text-[#D94A77] border border-[#F5B8CC]'
                   }`}
                 >
                   <ShieldAlert className="w-5 h-5" />
                 </div>
                 <div className="space-y-1">
-                  <h3 className="font-display text-base font-bold tracking-wide text-[#faf7f2]">
+                  <h3 className="font-display text-base font-bold tracking-wide text-[#1F1F1F]">
                     {confirmState.options.title}
                   </h3>
-                  <p className="text-xs text-stone-300 leading-relaxed">
+                  <p className="text-xs text-[#4A4A4A] leading-relaxed">
                     {confirmState.options.message}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-white/10">
+              <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-[#FCE4EC]">
                 <button
                   type="button"
                   onClick={() => handleConfirmChoice(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-stone-300 bg-white/5 hover:bg-white/10 border border-white/10 transition-colors cursor-pointer"
+                  className="px-4 py-2 rounded-lg text-xs font-semibold text-[#4A4A4A] bg-[#FFF5F8] hover:bg-[#FCE4EC] border border-[#FCE4EC] transition-colors cursor-pointer"
                 >
                   {confirmState.options.cancelText || 'Cancel'}
                 </button>
@@ -173,7 +173,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
                   className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all cursor-pointer ${
                     confirmState.options.danger
                       ? 'bg-rose-600 hover:bg-rose-500 text-white'
-                      : 'bg-[#D89682] hover:bg-[#F5C7B8] text-[#0A0A0A]'
+                      : 'bg-[#E85D88] hover:bg-[#D94A77] text-white'
                   }`}
                 >
                   {confirmState.options.confirmText || 'Confirm'}
